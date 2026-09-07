@@ -1932,16 +1932,18 @@
         const otherNames = nKeys.o && nKeys.o !== '__none__' ? String(newSrc[nKeys.o] || '').trim() : '';
         const surname = String(newSrc[nKeys.l] || '').trim();
 
-        // Read DOB and Start Date if matching prev month row is available
+        // Read DOB if matching prev month row is available.
+        // Start Date is intentionally left blank in every output row (not sourced
+        // from the prev month file) since loose column-name matching was pulling
+        // in unrelated "start"-named columns and populating dates that were never
+        // entered for that employee.
         let dob = '';
-        let startDate = '';
+        const startDate = '';
 
         if (r.prevRow) {
           const keys = Object.keys(r.prevRow);
           const dobKey = keys.find(k => k.toLowerCase().includes('birth') || k.toLowerCase().includes('dob'));
-          const startKey = keys.find(k => k.toLowerCase().includes('start') || k.toLowerCase().includes('date of join') || k.toLowerCase().includes('joining'));
           if (dobKey) dob = formatExcelDate(r.prevRow[dobKey]);
-          if (startKey) startDate = formatExcelDate(r.prevRow[startKey]);
         }
 
         let nationalId = nKeys.nat && nKeys.nat !== '__none__' ? String(newSrc[nKeys.nat] || '').trim() : '';
