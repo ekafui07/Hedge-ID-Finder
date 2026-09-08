@@ -1057,6 +1057,49 @@
           </div>
         </div>
       </div>
+
+      <div style="border-top:1px solid var(--border);margin:20px 0"></div>
+
+      <!-- Member ID Master List Upload & Mapping (optional last-resort fallback) -->
+      <div>
+        <div class="card-sm" style="margin-bottom:12px">
+          <div
+            style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">
+            MEMBER ID MASTER LIST <span style="color:var(--accent-light);text-transform:none;font-weight:600">(Optional
+              — last-resort fallback)</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4">If a name in the new month
+            list can't be matched by National ID, SSNIT ID, or name against the previous month's file, it will be
+            checked against this master list before being marked a plain New Hire.</p>
+          <div class="drop-zone" id="drop-memberid">
+            <input type="file" id="input-memberid" accept=".xlsx,.xls">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path
+                d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span id="label-memberid" class="drop-zone-text">Upload member ID master list (.xlsx) — optional</span>
+          </div>
+        </div>
+
+        <div id="map-memberid" class="hidden card-sm" style="display:flex;flex-direction:column;gap:10px">
+          <div class="mapping-grid">
+            <div><label class="field">First Name *</label><select id="sel-m-first"></select></div>
+            <div><label class="field">Surname *</label><select id="sel-m-last"></select></div>
+            <div class="mapping-span-2"><label class="field">Other Names</label><select id="sel-m-other"></select>
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+          <div class="mapping-grid">
+            <div class="mapping-span-2"><label class="field">Membership ID *</label><select id="sel-m-id"></select>
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+          <div class="mapping-grid">
+            <div><label class="field">National ID</label><select id="sel-m-natid"></select></div>
+            <div><label class="field">SSNIT ID</label><select id="sel-m-ssnit"></select></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- STEP 2: Roll-forward Final Output Metadata -->
@@ -1219,7 +1262,8 @@
         <span>The <strong>Download Submission File</strong> button generates a ready-to-submit Excel file in the exact
           format — Branch, National ID, Membership ID, First Name, Other Names, Surname, SSNIT I.D., dates, salary,
           tiers, Management Unit, Investment Date, Region — fully pre-filled. Match records inherit Membership IDs and
-          other metadata from the previous month.</span>
+          other metadata from the previous month, falling back to the Member ID master list (if provided) for names
+          not found there.</span>
       </div>
 
       <!-- Filter Bar -->
@@ -1230,6 +1274,7 @@
           <option value="unchanged">Unchanged Only</option>
           <option value="changed">Salary Changed Only</option>
           <option value="new">New Hires Only</option>
+          <option value="idmatched">New (ID Matched) Only</option>
           <option value="left">Left Employees Only</option>
         </select>
       </div>
@@ -1263,6 +1308,7 @@
     const state = {
       prevData: [],
       newData: [],
+      memberIdData: [],
       comparedData: [],
     };
 
@@ -1293,6 +1339,17 @@
       selNTier2: document.getElementById('sel-n-tier2'),
       selNNatId: document.getElementById('sel-n-natid'),
       selNSsnit: document.getElementById('sel-n-ssnit'),
+
+      inputMemberId: document.getElementById('input-memberid'),
+      dropMemberId: document.getElementById('drop-memberid'),
+      labelMemberId: document.getElementById('label-memberid'),
+      mapMemberId: document.getElementById('map-memberid'),
+      selMFirst: document.getElementById('sel-m-first'),
+      selMLast: document.getElementById('sel-m-last'),
+      selMOther: document.getElementById('sel-m-other'),
+      selMId: document.getElementById('sel-m-id'),
+      selMNatId: document.getElementById('sel-m-natid'),
+      selMSsnit: document.getElementById('sel-m-ssnit'),
 
       btnProcess: document.getElementById('btn-process'),
       btnDownloadReport: document.getElementById('btn-download-report'),
@@ -1469,7 +1526,7 @@
           if (branchCol && rows[0][branchCol]) dom.cfgBranch.value = rows[0][branchCol];
           if (regionCol && rows[0][regionCol]) dom.cfgRegion.value = rows[0][regionCol];
 
-        } else {
+        } else if (type === 'new') {
           state.newData = rows;
           dom.dropNew.classList.add('loaded');
           dom.labelNew.textContent = file.name;
@@ -1484,6 +1541,21 @@
           populateSelect(dom.selNTier2, headers, ['2nd', 'second', 'tier2', 'tier_2']);
           populateSelect(dom.selNNatId, headers, ['national', 'ghanacard', 'nid', 'natid']);
           populateSelect(dom.selNSsnit, headers, ['ssnit', 'ssnitid', 'ssnitno']);
+        } else {
+          // Member ID master list — optional last-resort fallback file
+          state.memberIdData = rows;
+          dom.dropMemberId.classList.add('loaded');
+          dom.labelMemberId.textContent = file.name;
+          dom.labelMemberId.style.color = 'var(--green)';
+          dom.labelMemberId.style.fontWeight = '700';
+          dom.mapMemberId.classList.remove('hidden');
+
+          populateSelect(dom.selMFirst, headers, ['first', 'fname', 'given']);
+          populateSelect(dom.selMLast, headers, ['surname', 'last', 'lname', 'family']);
+          populateSelect(dom.selMOther, headers, ['other', 'middle', 'mname']);
+          populateSelect(dom.selMId, headers, ['membership', 'memberid', 'id', 'emp']);
+          populateSelect(dom.selMNatId, headers, ['national', 'ghanacard', 'nid', 'natid']);
+          populateSelect(dom.selMSsnit, headers, ['ssnit', 'ssnitid', 'ssnitno']);
         }
         validateForm();
       };
@@ -1495,6 +1567,19 @@
       const nReq = [dom.selNFirst, dom.selNLast, dom.selNSalary, dom.selNTier2];
       const ok = pReq.every(s => s.value !== '') && nReq.every(s => s.value !== '') && state.prevData.length && state.newData.length;
       dom.btnProcess.disabled = !ok;
+
+      // Member ID master list is optional — if uploaded, First/Last/Membership ID
+      // must be mapped for it to actually be used, but it never blocks processing.
+      const memberReq = [dom.selMFirst, dom.selMLast, dom.selMId];
+      const memberMapped = memberReq.every(s => s.value !== '');
+      if (state.memberIdData.length && !memberMapped) {
+        dom.validationMsg.textContent = ok
+          ? 'Schedules loaded, but map First/Surname/Membership ID on the Member ID master list for it to be used as a fallback.'
+          : 'Please upload schedules and map required columns';
+        dom.validationMsg.style.color = ok ? 'var(--yellow)' : 'var(--red)';
+        return;
+      }
+
       if (ok) {
         dom.validationMsg.textContent = 'Schedules loaded. Ready to reconcile.';
         dom.validationMsg.style.color = 'var(--green)';
@@ -1592,6 +1677,63 @@
         ignoreLocation: true
       });
 
+      // Build Member ID Master List — optional last-resort fallback used only
+      // when a new-month row can't be matched by ID or name against the
+      // previous month's file. Only built when the file is uploaded AND its
+      // required columns (First, Last, Membership ID) are mapped.
+      const mKeys = {
+        f: dom.selMFirst.value, o: dom.selMOther.value, l: dom.selMLast.value,
+        id: dom.selMId.value, nat: dom.selMNatId.value, ssnit: dom.selMSsnit.value
+      };
+      const memberListUsable = state.memberIdData.length && mKeys.f && mKeys.l && mKeys.id;
+
+      let memberList = [];
+      let fuseMemberName = null;
+      let fuseMemberWeighted = null;
+
+      if (memberListUsable) {
+        memberList = state.memberIdData.map((row, idx) => {
+          const f = String(row[mKeys.f] || '').trim();
+          const o = mKeys.o && mKeys.o !== '__none__' ? String(row[mKeys.o] || '').trim() : '';
+          const l = String(row[mKeys.l] || '').trim();
+          const nf = normalizeName(f), no = normalizeName(o), nl = normalizeName(l);
+          const tokens = [nf, no, nl].filter(Boolean).join(' ').split(' ').filter(Boolean);
+          const signature = tokenSignature(tokens);
+          const membershipId = String(row[mKeys.id] || '').trim();
+          const nationalId = mKeys.nat && mKeys.nat !== '__none__' ? String(row[mKeys.nat] || '').trim() : '';
+          const ssnitId = mKeys.ssnit && mKeys.ssnit !== '__none__' ? String(row[mKeys.ssnit] || '').trim() : '';
+
+          return {
+            index: idx,
+            fullName: [nf, no, nl].filter(Boolean).join(' '),
+            fullNameRev: [nl, nf, no].filter(Boolean).join(' '),
+            tokenSignature: signature,
+            tokens,
+            id: membershipId,
+            natId: nationalId,
+            ssnitId: ssnitId,
+            raw: row,
+            matched: false,
+          };
+        }).filter(item => item.id); // a row with no membership ID is useless as a fallback
+
+        fuseMemberName = new Fuse(memberList, {
+          keys: ['fullName', 'fullNameRev', 'tokenSignature'],
+          includeScore: true,
+          threshold: 0.45,
+          ignoreLocation: true
+        });
+        fuseMemberWeighted = new Fuse(memberList, {
+          keys: [
+            { name: 'fullName', weight: 0.5 },
+            { name: 'tokenSignature', weight: 0.5 }
+          ],
+          includeScore: true,
+          threshold: 0.45,
+          ignoreLocation: true
+        });
+      }
+
       state.comparedData = [];
 
       // Match each row in the NEW month schedule list
@@ -1672,7 +1814,53 @@
           }
         }
 
-        // Process matched or unmatched row
+        // 5. Last resort: Member ID Master List fallback (only reached if steps
+        // 1–4 found nothing against the previous month's file). Only runs when
+        // a member ID file was uploaded and mapped.
+        let memberMatch = null;
+        let memberMatchMethod = 'None';
+        let memberConfidence = 0;
+
+        if (!matchedItem && memberListUsable) {
+          if (newNatId) {
+            const c = memberList.find(m => !m.matched && m.natId === newNatId);
+            if (c) { memberMatch = c; memberMatchMethod = 'National ID (Member List)'; memberConfidence = 1.0; }
+          }
+          if (!memberMatch && newSsnitId) {
+            const c = memberList.find(m => !m.matched && m.ssnitId === newSsnitId);
+            if (c) { memberMatch = c; memberMatchMethod = 'SSNIT ID (Member List)'; memberConfidence = 1.0; }
+          }
+          if (!memberMatch) {
+            const normQueryName = normalizeName(newDispName);
+            const exact = memberList.find(m => !m.matched && (m.fullName === normQueryName || m.fullNameRev === normQueryName || m.tokenSignature === normQueryName));
+            if (exact) { memberMatch = exact; memberMatchMethod = 'Name (Member List, Exact)'; memberConfidence = 1.0; }
+          }
+          if (!memberMatch) {
+            const perms = namePermutations(nfName, noName, nlName);
+            const queryTokens = tokenizeName(newDispName);
+            let bestResult = null;
+            let bestScore = -1;
+            for (const q of perms) {
+              const r1 = fuseMemberName.search(q, { limit: 5 });
+              const r2 = fuseMemberWeighted.search(q, { limit: 5 });
+              const combined = [...r1, ...r2];
+              combined.forEach(res => {
+                const adj = adjustedResultScore(res, queryTokens);
+                if (adj > bestScore && !res.item.matched) {
+                  bestScore = adj;
+                  bestResult = res.item;
+                }
+              });
+            }
+            if (bestResult && bestScore >= autoLimit) {
+              memberMatch = bestResult;
+              memberMatchMethod = 'Fuzzy Name (Member List)';
+              memberConfidence = bestScore;
+            }
+          }
+        }
+
+        // Process matched, member-list-fallback-matched, or unmatched row
         if (matchedItem) {
           matchedItem.matched = true;
           const oldSal = parseFloat(String(matchedItem.raw[pKeys.sal]).replace(/[^0-9.-]/g, '')) || 0;
@@ -1695,10 +1883,32 @@
             matchMethod: matchMethod,
             confidence: confidence,
             prevRow: matchedItem.raw,
+            memberRow: null,
+            newRow: newRow,
+          });
+        } else if (memberMatch) {
+          // Not found in the previous month's file, but matched against the
+          // Member ID master list fallback — flag it distinctly so it's clear
+          // this ID came from the master list, not from last month's schedule.
+          memberMatch.matched = true;
+          state.comparedData.push({
+            name: newDispName,
+            id: memberMatch.id,
+            status: 'New Hire (ID Matched)',
+            prevSalary: 0,
+            newSalary: newSal,
+            salaryDiff: newSal,
+            prevTier2: 0,
+            newTier2: newT2,
+            tier2Diff: newT2,
+            matchMethod: memberMatchMethod,
+            confidence: memberConfidence,
+            prevRow: null,
+            memberRow: memberMatch.raw,
             newRow: newRow,
           });
         } else {
-          // New Hire
+          // New Hire — not found anywhere, including the Member ID master list
           state.comparedData.push({
             name: newDispName,
             id: 'NOT FOUND',
@@ -1712,6 +1922,7 @@
             matchMethod: 'None',
             confidence: 0,
             prevRow: null,
+            memberRow: null,
             newRow: newRow,
           });
         }
@@ -1754,7 +1965,7 @@
     function renderResults() {
       const unchanged = state.comparedData.filter(r => r.status === 'Active (Unchanged)').length;
       const changed = state.comparedData.filter(r => r.status === 'Active (Salary Changed)').length;
-      const newHires = state.comparedData.filter(r => r.status === 'New Hire').length;
+      const newHires = state.comparedData.filter(r => r.status === 'New Hire' || r.status === 'New Hire (ID Matched)').length;
       const left = state.comparedData.filter(r => r.status === 'Left Employee').length;
 
       // Calculate Net salary difference
@@ -1786,6 +1997,7 @@
         if (statusFilter === 'unchanged') matchesStatus = r.status === 'Active (Unchanged)';
         else if (statusFilter === 'changed') matchesStatus = r.status === 'Active (Salary Changed)';
         else if (statusFilter === 'new') matchesStatus = r.status === 'New Hire';
+        else if (statusFilter === 'idmatched') matchesStatus = r.status === 'New Hire (ID Matched)';
         else if (statusFilter === 'left') matchesStatus = r.status === 'Left Employee';
         return matchesQuery && matchesStatus;
       });
@@ -1801,6 +2013,9 @@
         } else if (r.status === 'New Hire') {
           rowClass = 'new-row';
           statusPill = `<span class="pill p-blue">New Hire</span>`;
+        } else if (r.status === 'New Hire (ID Matched)') {
+          rowClass = 'new-row';
+          statusPill = `<span class="pill p-orange">New (ID Matched)</span>`;
         } else if (r.status === 'Left Employee') {
           rowClass = 'left-row';
           statusPill = `<span class="pill p-red">Left</span>`;
@@ -1958,6 +2173,18 @@
           }
         }
 
+        // Fall back to the Member ID master list's National/SSNIT ID columns
+        // (if it had them) for rows that were only matched via that fallback.
+        if (r.memberRow) {
+          const mKeys = { nat: dom.selMNatId.value, ssnit: dom.selMSsnit.value };
+          if (!nationalId && mKeys.nat && mKeys.nat !== '__none__') {
+            nationalId = String(r.memberRow[mKeys.nat] || '').trim();
+          }
+          if (!ssnitId && mKeys.ssnit && mKeys.ssnit !== '__none__') {
+            ssnitId = String(r.memberRow[mKeys.ssnit] || '').trim();
+          }
+        }
+
         return {
           'Branch': branch,
           'National ID': nationalId,
@@ -2057,6 +2284,7 @@
     // ─── EVENTS ───────────────────────────────────────────────────────────────────
     dom.inputPrev.addEventListener('change', e => handleUpload(e, 'prev'));
     dom.inputNew.addEventListener('change', e => handleUpload(e, 'new'));
+    dom.inputMemberId.addEventListener('change', e => handleUpload(e, 'memberid'));
     dom.btnProcess.addEventListener('click', handleRunComparison);
     dom.btnDownloadReport.addEventListener('click', downloadComparisonReport);
     dom.btnDownloadRolled.addEventListener('click', downloadRolledForwardFile);
@@ -2070,7 +2298,8 @@
 
     const allSelects = [
       dom.selPFirst, dom.selPLast, dom.selPOther, dom.selPId, dom.selPSalary, dom.selPTier2, dom.selPNatId, dom.selPSsnit,
-      dom.selNFirst, dom.selNLast, dom.selNOther, dom.selNSalary, dom.selNTier2, dom.selNNatId, dom.selNSsnit
+      dom.selNFirst, dom.selNLast, dom.selNOther, dom.selNSalary, dom.selNTier2, dom.selNNatId, dom.selNSsnit,
+      dom.selMFirst, dom.selMLast, dom.selMOther, dom.selMId, dom.selMNatId, dom.selMSsnit
     ];
     allSelects.forEach(select => select.addEventListener('change', validateForm));
 

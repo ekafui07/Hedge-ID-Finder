@@ -1982,7 +1982,16 @@ function initDatePicker(hiddenId, displayId) {
     }
   });
 
-<<<<<<< HEAD
+  popover.addEventListener('change', (event) => {
+    if (event.target.matches('.date-pop-month')) {
+      const month = parseInt(event.target.value, 10);
+      if (!Number.isNaN(month) && month >= 0 && month <= 11) {
+        viewDate.setMonth(month);
+        render();
+      }
+    }
+  });
+
   popover.addEventListener('click', (e) => {
     // Stop this click from bubbling to the document-level "click outside
     // closes it" listener below. Without this, render() rebuilding the
@@ -2004,61 +2013,7 @@ function initDatePicker(hiddenId, displayId) {
       if (btn.dataset.nav === 'next') { viewDate.setMonth(viewDate.getMonth() + 1); setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), Number(btn.dataset.day))); close(); return; }
       setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), Number(btn.dataset.day)));
       close();
-=======
-  popover.addEventListener('change', (event) => {
-    if (event.target.matches('.date-pop-month')) {
-      const month = parseInt(event.target.value, 10);
-      if (!Number.isNaN(month) && month >= 0 && month <= 11) {
-        viewDate.setMonth(month);
-        render();
-      }
->>>>>>> 60f897b (added a new page to help compare the previous month to the current mont)
     }
-  });
-
-  popover.addEventListener('click', (event) => {
-    const btn = event.target.closest('button');
-    if (!btn) return;
-    if (btn.dataset.act === 'prev-month') {
-      viewDate.setMonth(viewDate.getMonth() - 1);
-      render();
-      return;
-    }
-    if (btn.dataset.act === 'next-month') {
-      viewDate.setMonth(viewDate.getMonth() + 1);
-      render();
-      return;
-    }
-    if (btn.dataset.act === 'clear') {
-      setSelected(null);
-      close();
-      return;
-    }
-    if (btn.dataset.act === 'today') {
-      const today = new Date();
-      setSelected(today);
-      viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
-      render();
-      close();
-      return;
-    }
-    if (!btn.dataset.day) return;
-
-    const day = Number(btn.dataset.day);
-    if (btn.dataset.nav === 'prev') {
-      viewDate.setMonth(viewDate.getMonth() - 1);
-      setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-      close();
-      return;
-    }
-    if (btn.dataset.nav === 'next') {
-      viewDate.setMonth(viewDate.getMonth() + 1);
-      setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-      close();
-      return;
-    }
-    setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-    close();
   });
 
   document.addEventListener('click', (event) => {
