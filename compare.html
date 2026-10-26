@@ -773,22 +773,25 @@
     }
 
     /* Stats */
+    .stats-grid-6,
     .stats-grid-5 {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 12px;
       margin-bottom: 24px;
     }
 
-    @media(max-width: 900px) {
+    @media(max-width: 1024px) {
+      .stats-grid-6,
       .stats-grid-5 {
         grid-template-columns: repeat(3, 1fr);
       }
     }
 
     @media(max-width: 600px) {
+      .stats-grid-6,
       .stats-grid-5 {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, 1fr);
       }
     }
 
@@ -829,6 +832,10 @@
       background: var(--yellow);
     }
 
+    .stat-card.sc-orange::before {
+      background: var(--accent);
+    }
+
     .stat-card.sc-muted::before {
       background: var(--muted);
     }
@@ -836,6 +843,14 @@
     .stat-card:hover {
       transform: translateY(-2px);
       background: rgba(255, 255, 255, 0.04);
+    }
+
+    .shared-id-row td {
+      background: rgba(232, 146, 74, 0.04) !important;
+    }
+
+    .shared-id-row td:first-child {
+      border-left: 3px solid var(--accent);
     }
 
     /* Table rules */
@@ -1196,7 +1211,7 @@
     <div id="results-area" class="card hidden">
 
       <!-- Stats Grid -->
-      <div class="stats-grid-5">
+      <div class="stats-grid-6">
         <div class="stat-card sc-green">
           <div id="stat-active-ok" style="font-size:24px;font-weight:800;color:var(--green)" class="mono">0</div>
           <div
@@ -1214,6 +1229,12 @@
           <div
             style="font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-top:4px">
             New Hires</div>
+        </div>
+        <div class="stat-card sc-orange" id="card-shared-id" style="cursor:pointer" title="Click to filter repeated members">
+          <div id="stat-shared" style="font-size:24px;font-weight:800;color:var(--accent-light)" class="mono">0</div>
+          <div
+            style="font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-top:4px">
+            Repeated Members</div>
         </div>
         <div class="stat-card sc-red">
           <div id="stat-left" style="font-size:24px;font-weight:800;color:var(--red)" class="mono">0</div>
@@ -1253,6 +1274,15 @@
         </div>
       </div>
 
+      <!-- Shared IDs Review Banner (appears when repeated members exist) -->
+      <div id="banner-shared-alert" class="hidden mb-4" style="background:rgba(232,146,74,0.08);border:1px solid rgba(232,146,74,0.25);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="18" height="18" fill="none" stroke="var(--accent-light)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span id="banner-shared-text" style="font-size:12.5px;color:var(--text);line-height:1.4">Notice: Some members appear multiple times with the same ID.</span>
+        </div>
+        <button type="button" id="btn-filter-shared" class="pill p-orange" style="cursor:pointer;font-weight:700;border-radius:6px;padding:4px 10px">Review Repeated</button>
+      </div>
+
       <!-- Info Strip -->
       <div class="info-strip mb-4">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1275,6 +1305,7 @@
           <option value="changed">Salary Changed Only</option>
           <option value="new">New Hires Only</option>
           <option value="idmatched">New (ID Matched) Only</option>
+          <option value="shared">Repeated Members (Shared IDs) Only</option>
           <option value="left">Left Employees Only</option>
         </select>
       </div>
@@ -1366,6 +1397,11 @@
       statActiveOk: document.getElementById('stat-active-ok'),
       statActiveChange: document.getElementById('stat-active-change'),
       statNew: document.getElementById('stat-new'),
+      statShared: document.getElementById('stat-shared'),
+      cardShared: document.getElementById('card-shared-id'),
+      bannerSharedAlert: document.getElementById('banner-shared-alert'),
+      bannerSharedText: document.getElementById('banner-shared-text'),
+      btnFilterShared: document.getElementById('btn-filter-shared'),
       statLeft: document.getElementById('stat-left'),
       statSalaryDiff: document.getElementById('stat-salary-diff'),
 
@@ -1474,6 +1510,52 @@
       const lastBonus = queryLast && candLast === queryLast ? 0.08
         : queryLast && candLast && soundex(queryLast) === soundex(candLast) ? 0.04 : 0;
       return Math.min(1, fuseScore * 0.55 + overlap * 0.20 + phoneticOverlap * 0.15 + firstBonus + lastBonus);
+    }
+
+    // Filters out dummy, placeholder, or invalid SSNIT / National ID entries
+    function isCleanId(id) {
+      if (!id) return false;
+      const s = String(id).trim().toLowerCase();
+      const placeholders = [
+        '0', '00', '000', '0000', '00000', '000000', '00000000', '0000000000',
+        'n/a', 'na', 'none', 'nil', '-', '--', 'null', 'pending',
+        'unknown', 'not available', 'not applicable', 'undefined'
+      ];
+      if (placeholders.includes(s)) return false;
+      if (/^[0\s\-._/]+$/.test(s)) return false;
+      return s.length >= 4;
+    }
+
+    // Strict same-person verification to ensure two different people NEVER share the same ID.
+    // Returns true only if nameA and nameB convincingly represent the exact same human being.
+    function isSamePerson(nameA, nameB) {
+      const normA = normalizeName(nameA);
+      const normB = normalizeName(nameB);
+      if (!normA || !normB) return false;
+      if (normA === normB) return true;
+
+      const tokensA = tokenizeName(nameA);
+      const tokensB = tokenizeName(nameB);
+      if (!tokensA.length || !tokensB.length) return false;
+
+      const sigA = tokenSignature(tokensA);
+      const sigB = tokenSignature(tokensB);
+      if (sigA === sigB) return true;
+
+      const overlap = tokenOverlapScore(tokensA, tokensB);
+      const phonetic = phoneticTokenOverlapScore(tokensA, tokensB);
+
+      // Multiple shared tokens (e.g. Kwame Mensah in Kwame Kwesi Mensah)
+      const sharedCount = tokensA.filter(t => tokensB.includes(t)).length;
+      if (sharedCount >= 2 && overlap >= 0.6) return true;
+
+      // Two-token names with high overlap and phonetic agreement
+      if (tokensA.length === 2 && tokensB.length === 2) {
+        if (overlap >= 0.5 && phonetic >= 0.8) return true;
+      }
+
+      // Strong combined token + phonetic similarity
+      return (overlap * 0.6 + phonetic * 0.4) >= 0.70;
     }
 
     // ─── UPLOAD AND HEADERS ───────────────────────────────────────────────────────
@@ -1736,6 +1818,23 @@
 
       state.comparedData = [];
 
+      // Track all assigned membership IDs during this run to enforce the strict rule:
+      // An ID must NEVER be assigned to two different people, unless their names match.
+      const assignedIds = new Map(); // id -> { name: string, count: number }
+
+      function canAssignId(candId, candName, queryName) {
+        if (!candId || candId === 'NOT FOUND') return true;
+        // Verify candidate's name is the same person as queryName
+        if (!isSamePerson(queryName, candName)) return false;
+        // If this ID was already assigned to an earlier row in this run,
+        // it MUST have been assigned to someone with the same name
+        if (assignedIds.has(candId)) {
+          const prev = assignedIds.get(candId);
+          if (!isSamePerson(queryName, prev.name)) return false;
+        }
+        return true;
+      }
+
       // Match each row in the NEW month schedule list
       for (let i = 0; i < state.newData.length; i++) {
         const newRow = state.newData[i];
@@ -1754,20 +1853,28 @@
         let matchMethod = 'None';
         let confidence = 0;
 
-        // 1. Try Exact National ID Match
-        if (newNatId && natIdMap.has(newNatId)) {
-          const candidates = natIdMap.get(newNatId).filter(c => !c.matched);
+        // 1. Try Exact National ID Match (with clean ID check & name verification)
+        if (isCleanId(newNatId) && natIdMap.has(newNatId)) {
+          const candidates = natIdMap.get(newNatId).filter(c => canAssignId(c.id, c.name, newDispName));
           if (candidates.length > 0) {
+            if (candidates.length > 1) {
+              const qTokens = tokenizeName(newDispName);
+              candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
+            }
             matchedItem = candidates[0];
             matchMethod = 'National ID (Exact)';
             confidence = 1.0;
           }
         }
 
-        // 2. Try Exact SSNIT ID Match
-        if (!matchedItem && newSsnitId && ssnitMap.has(newSsnitId)) {
-          const candidates = ssnitMap.get(newSsnitId).filter(c => !c.matched);
+        // 2. Try Exact SSNIT ID Match (with clean ID check & name verification)
+        if (!matchedItem && isCleanId(newSsnitId) && ssnitMap.has(newSsnitId)) {
+          const candidates = ssnitMap.get(newSsnitId).filter(c => canAssignId(c.id, c.name, newDispName));
           if (candidates.length > 0) {
+            if (candidates.length > 1) {
+              const qTokens = tokenizeName(newDispName);
+              candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
+            }
             matchedItem = candidates[0];
             matchMethod = 'SSNIT ID (Exact)';
             confidence = 1.0;
@@ -1778,7 +1885,7 @@
         if (!matchedItem) {
           const normQueryName = normalizeName(newDispName);
           if (exactNameMap.has(normQueryName)) {
-            const candidates = exactNameMap.get(normQueryName).filter(c => !c.matched);
+            const candidates = exactNameMap.get(normQueryName).filter(c => canAssignId(c.id, c.name, newDispName));
             if (candidates.length > 0) {
               matchedItem = candidates[0];
               matchMethod = 'Name (Exact)';
@@ -1799,10 +1906,13 @@
             const r2 = fuseWeighted.search(q, { limit: 5 });
             const combined = [...r1, ...r2];
             combined.forEach(res => {
+              const c = res.item;
+              if (!canAssignId(c.id, c.name, newDispName)) return;
+
               const adj = adjustedResultScore(res, queryTokens);
-              if (adj > bestScore && !res.item.matched) {
+              if (adj > bestScore) {
                 bestScore = adj;
-                bestResult = res.item;
+                bestResult = c;
               }
             });
           }
@@ -1822,18 +1932,41 @@
         let memberConfidence = 0;
 
         if (!matchedItem && memberListUsable) {
-          if (newNatId) {
-            const c = memberList.find(m => !m.matched && m.natId === newNatId);
-            if (c) { memberMatch = c; memberMatchMethod = 'National ID (Member List)'; memberConfidence = 1.0; }
+          if (isCleanId(newNatId)) {
+            const candidates = memberList.filter(m => m.natId === newNatId && canAssignId(m.id, m.fullName, newDispName));
+            if (candidates.length > 0) {
+              if (candidates.length > 1) {
+                const qTokens = tokenizeName(newDispName);
+                candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
+              }
+              memberMatch = candidates[0];
+              memberMatchMethod = 'National ID (Member List)';
+              memberConfidence = 1.0;
+            }
           }
-          if (!memberMatch && newSsnitId) {
-            const c = memberList.find(m => !m.matched && m.ssnitId === newSsnitId);
-            if (c) { memberMatch = c; memberMatchMethod = 'SSNIT ID (Member List)'; memberConfidence = 1.0; }
+          if (!memberMatch && isCleanId(newSsnitId)) {
+            const candidates = memberList.filter(m => m.ssnitId === newSsnitId && canAssignId(m.id, m.fullName, newDispName));
+            if (candidates.length > 0) {
+              if (candidates.length > 1) {
+                const qTokens = tokenizeName(newDispName);
+                candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
+              }
+              memberMatch = candidates[0];
+              memberMatchMethod = 'SSNIT ID (Member List)';
+              memberConfidence = 1.0;
+            }
           }
           if (!memberMatch) {
             const normQueryName = normalizeName(newDispName);
-            const exact = memberList.find(m => !m.matched && (m.fullName === normQueryName || m.fullNameRev === normQueryName || m.tokenSignature === normQueryName));
-            if (exact) { memberMatch = exact; memberMatchMethod = 'Name (Member List, Exact)'; memberConfidence = 1.0; }
+            const exact = memberList.filter(m =>
+              (m.fullName === normQueryName || m.fullNameRev === normQueryName || m.tokenSignature === normQueryName) &&
+              canAssignId(m.id, m.fullName, newDispName)
+            );
+            if (exact.length > 0) {
+              memberMatch = exact[0];
+              memberMatchMethod = 'Name (Member List, Exact)';
+              memberConfidence = 1.0;
+            }
           }
           if (!memberMatch) {
             const perms = namePermutations(nfName, noName, nlName);
@@ -1845,10 +1978,13 @@
               const r2 = fuseMemberWeighted.search(q, { limit: 5 });
               const combined = [...r1, ...r2];
               combined.forEach(res => {
+                const m = res.item;
+                if (!canAssignId(m.id, m.fullName, newDispName)) return;
+
                 const adj = adjustedResultScore(res, queryTokens);
-                if (adj > bestScore && !res.item.matched) {
+                if (adj > bestScore) {
                   bestScore = adj;
-                  bestResult = res.item;
+                  bestResult = m;
                 }
               });
             }
@@ -1863,6 +1999,12 @@
         // Process matched, member-list-fallback-matched, or unmatched row
         if (matchedItem) {
           matchedItem.matched = true;
+          matchedItem.matchedName = newDispName;
+          if (!assignedIds.has(matchedItem.id)) {
+            assignedIds.set(matchedItem.id, { name: newDispName, count: 0 });
+          }
+          assignedIds.get(matchedItem.id).count++;
+
           const oldSal = parseFloat(String(matchedItem.raw[pKeys.sal]).replace(/[^0-9.-]/g, '')) || 0;
           const oldT2 = parseFloat(String(matchedItem.raw[pKeys.t2]).replace(/[^0-9.-]/g, '')) || 0;
 
@@ -1887,10 +2029,13 @@
             newRow: newRow,
           });
         } else if (memberMatch) {
-          // Not found in the previous month's file, but matched against the
-          // Member ID master list fallback — flag it distinctly so it's clear
-          // this ID came from the master list, not from last month's schedule.
           memberMatch.matched = true;
+          memberMatch.matchedName = newDispName;
+          if (!assignedIds.has(memberMatch.id)) {
+            assignedIds.set(memberMatch.id, { name: newDispName, count: 0 });
+          }
+          assignedIds.get(memberMatch.id).count++;
+
           state.comparedData.push({
             name: newDispName,
             id: memberMatch.id,
@@ -1934,6 +2079,25 @@
         if (i % 50 === 0) await new Promise(r => setTimeout(r, 0));
       }
 
+      // Compute repeated/shared IDs among all active records in the new month
+      const activeIdCounts = new Map();
+      state.comparedData.forEach(r => {
+        if (r.status !== 'Left Employee' && r.id && r.id !== 'NOT FOUND' && r.id !== '-') {
+          activeIdCounts.set(r.id, (activeIdCounts.get(r.id) || 0) + 1);
+        }
+      });
+
+      state.comparedData.forEach(r => {
+        if (r.status !== 'Left Employee' && r.id && r.id !== 'NOT FOUND' && r.id !== '-') {
+          const count = activeIdCounts.get(r.id) || 0;
+          r.isSharedId = count > 1;
+          r.sharedCount = count;
+        } else {
+          r.isSharedId = false;
+          r.sharedCount = 0;
+        }
+      });
+
       // Identify unmatched Previous Month employees (Departed/Left)
       prevList.forEach(item => {
         if (!item.matched) {
@@ -1954,6 +2118,8 @@
             confidence: 0,
             prevRow: item.raw,
             newRow: null,
+            isSharedId: false,
+            sharedCount: 0,
           });
         }
       });
@@ -1967,6 +2133,8 @@
       const changed = state.comparedData.filter(r => r.status === 'Active (Salary Changed)').length;
       const newHires = state.comparedData.filter(r => r.status === 'New Hire' || r.status === 'New Hire (ID Matched)').length;
       const left = state.comparedData.filter(r => r.status === 'Left Employee').length;
+      const sharedRows = state.comparedData.filter(r => r.isSharedId).length;
+      const uniqueSharedIds = new Set(state.comparedData.filter(r => r.isSharedId).map(r => r.id)).size;
 
       // Calculate Net salary difference
       const totalPrevSal = state.comparedData.reduce((acc, r) => acc + r.prevSalary, 0);
@@ -1977,6 +2145,16 @@
       dom.statActiveChange.textContent = changed;
       dom.statNew.textContent = newHires;
       dom.statLeft.textContent = left;
+      if (dom.statShared) dom.statShared.textContent = sharedRows;
+
+      if (dom.bannerSharedAlert) {
+        if (sharedRows > 0) {
+          dom.bannerSharedAlert.classList.remove('hidden');
+          dom.bannerSharedText.innerHTML = `<strong>Notice:</strong> Found <strong>${sharedRows} entries</strong> (${uniqueSharedIds} distinct members) that appear multiple times and share the same ID because their names match. These are flagged for your review.`;
+        } else {
+          dom.bannerSharedAlert.classList.add('hidden');
+        }
+      }
 
       dom.statSalaryDiff.textContent = (netDiff >= 0 ? '+' : '') + netDiff.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       dom.statSalaryDiff.className = `mono text-[20px] font-extrabold ${netDiff > 0 ? 'text-emerald-400' : netDiff < 0 ? 'text-rose-400' : 'text-slate-100'}`;
@@ -1998,6 +2176,7 @@
         else if (statusFilter === 'changed') matchesStatus = r.status === 'Active (Salary Changed)';
         else if (statusFilter === 'new') matchesStatus = r.status === 'New Hire';
         else if (statusFilter === 'idmatched') matchesStatus = r.status === 'New Hire (ID Matched)';
+        else if (statusFilter === 'shared') matchesStatus = !!r.isSharedId;
         else if (statusFilter === 'left') matchesStatus = r.status === 'Left Employee';
         return matchesQuery && matchesStatus;
       });
@@ -2021,6 +2200,14 @@
           statusPill = `<span class="pill p-red">Left</span>`;
         }
 
+        if (r.isSharedId) {
+          rowClass = (rowClass ? rowClass + ' ' : '') + 'shared-id-row';
+        }
+
+        const sharedBadge = r.isSharedId
+          ? `<span class="pill p-orange" style="font-size:10px;margin-left:6px" title="Same member ID assigned to ${r.sharedCount} rows because member name matches">Repeated (${r.sharedCount})</span>`
+          : '';
+
         const fmtCurr = val => val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         const salDiffText = r.salaryDiff > 0.01 ? `+${fmtCurr(r.salaryDiff)}` : fmtCurr(r.salaryDiff);
@@ -2032,7 +2219,7 @@
         return `
       <tr class="${rowClass}">
         <td style="font-weight:600">${r.name}</td>
-        <td class="mono" style="font-size:11.5px">${r.id}</td>
+        <td class="mono" style="font-size:11.5px">${r.id}${sharedBadge}</td>
         <td class="mono text-right">${fmtCurr(r.prevSalary)}</td>
         <td class="mono text-right">${fmtCurr(r.newSalary)}</td>
         <td class="text-right diff-val ${salDiffClass}">${salDiffText}</td>
@@ -2053,6 +2240,7 @@
         'Employee Name': r.name,
         'Membership ID': r.id,
         'Status': r.status,
+        'Repeated Member Flag': r.isSharedId ? `Repeated (${r.sharedCount} rows share this ID)` : 'No',
         'Previous Month Salary': r.prevSalary,
         'New Month Salary': r.newSalary,
         'Salary Difference': r.salaryDiff,
@@ -2070,6 +2258,7 @@
         { wch: 28 }, // Name
         { wch: 16 }, // ID
         { wch: 20 }, // Status
+        { wch: 24 }, // Repeated Member Flag
         { wch: 22 }, // Prev Salary
         { wch: 20 }, // New Salary
         { wch: 18 }, // Sal Diff
@@ -2295,6 +2484,22 @@
 
     dom.tableFilter.addEventListener('input', filterTable);
     dom.tableFilterStatus.addEventListener('change', filterTable);
+
+    if (dom.btnFilterShared) {
+      dom.btnFilterShared.addEventListener('click', () => {
+        dom.tableFilterStatus.value = 'shared';
+        filterTable();
+        dom.tableFilter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    if (dom.cardShared) {
+      dom.cardShared.addEventListener('click', () => {
+        dom.tableFilterStatus.value = 'shared';
+        filterTable();
+        dom.tableFilter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
 
     const allSelects = [
       dom.selPFirst, dom.selPLast, dom.selPOther, dom.selPId, dom.selPSalary, dom.selPTier2, dom.selPNatId, dom.selPSsnit,
