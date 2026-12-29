@@ -397,7 +397,7 @@ h1, h2, h3 {
           </table>
         </div>
         <p class="text-[10px] text-slate-400 mt-3">
-          <span class="text-amber-400 font-extrabold">Fuzzy Match Sample:</span> <em>Mensa</em> and <em>Boatin</em> will be matched perfectly to <em>John Kofi Mensah</em> and <em>David Kwame Boateng</em> in the master reference file via Soundex/Fuse.js matching.
+          <span class="text-amber-400 font-extrabold">Fuzzy Match Sample:</span> <em>Mensa</em> and <em>Boatin</em> will be matched perfectly to <em>John Kofi Mensah</em> and <em>David Kwame Boateng</em> in the master reference file, unless two members fit the name equally well.
         </p>
       </div>
     </div>
@@ -424,7 +424,7 @@ h1, h2, h3 {
       <div>
         <h4 class="font-bold text-slate-200 text-sm mb-2">Matching priority parameters</h4>
         <p class="mb-4">
-          The engine first attempts matching via ID columns (National ID / SSNIT ID) if mapped in both files. If those fields are absent or mismatch, it falls back to fuzzy and soundex string-matching permutations.
+          The name decides. National ID and SSNIT numbers, if mapped in both files, only help tell apart members with the same name, because the same number can appear on more than one person. If the evidence disagrees, or more than one member fits, it asks you.
         </p>
         <h4 class="font-bold text-slate-200 text-sm mb-2">Compatible runtimes</h4>
         <p>

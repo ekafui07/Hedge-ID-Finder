@@ -6,7 +6,7 @@
 <title>Hedge Pensions — Smart Matcher</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.6.2/fuse.min.js"></script>
+<script src="matcher.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -300,7 +300,8 @@ label.field {
   letter-spacing: .08em;
   margin-bottom: 6px;
 }
-select, input[type=text], input[type=number], input[type=date] {
+/* "body select": Tailwind resets the padding of a plain "select" rule. */
+body select, input[type=text], input[type=number], input[type=date] {
   width: 100%;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -317,7 +318,7 @@ select:focus, input:focus {
   background: rgba(0, 0, 0, 0.5);
   box-shadow: 0 0 15px rgba(232, 146, 74, 0.15);
 }
-select {
+body select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -333,128 +334,6 @@ input[type=date]::-webkit-calendar-picker-indicator {
   filter: invert(0.8) brightness(1.2);
   cursor: pointer;
 }
-
-/* Custom date field (always displays mm/dd/yyyy, independent of browser locale) */
-.date-field { position: relative; }
-.date-input-wrap { position: relative; }
-.date-display {
-  cursor: pointer;
-  padding-right: 38px !important;
-}
-.date-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
-}
-.date-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 50;
-  width: 280px;
-  background: #1b2230;
-  border: 1px solid var(--border2);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 20px 50px -10px rgba(0,0,0,0.6);
-}
-.date-popover.hidden { display: none; }
-/* Portaled to <body> at runtime — sits in the top-level stacking context,
-   so it always renders above every card regardless of DOM position. */
-.date-popover-portal {
-  z-index: 9999;
-}
-.date-pop-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.date-pop-title {
-  font-family: 'Outfit', sans-serif;
-  font-weight: 700;
-  font-size: 14px;
-  color: #fff;
-}
-.date-pop-nav {
-  display: flex;
-  gap: 4px;
-}
-.date-pop-nav button {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.date-pop-nav button:hover {
-  color: #fff;
-  background: rgba(255,255,255,0.06);
-}
-.date-pop-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.date-pop-year {
-  width: 72px;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 10px;
-  padding: 4px 8px;
-  font-size: 12px;
-  text-align: center;
-}
-.date-pop-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  text-align: center;
-}
-.date-pop-dow {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  padding: 6px 0;
-}
-.date-pop-day {
-  background: transparent;
-  border: none;
-  color: var(--text);
-  font-size: 12.5px;
-  padding: 7px 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.date-pop-day:hover { background: rgba(255,255,255,0.08); }
-.date-pop-day.muted { color: var(--muted); opacity: 0.45; }
-.date-pop-day.today { border: 1px solid var(--border2); }
-.date-pop-day.selected { background: var(--blue); color: #fff; }
-.date-pop-footer {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-.date-pop-footer button {
-  background: transparent;
-  border: none;
-  color: var(--blue-light);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.date-pop-footer button:hover { text-decoration: underline; }
 
 /* Buttons */
 .btn {
@@ -757,109 +636,6 @@ tr:hover td {
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
 
-/* Modal layout components */
-.modal-bg {
-  position: fixed;
-  inset: 0;
-  background: rgba(3, 5, 8, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal {
-  background: linear-gradient(135deg, rgba(26, 36, 52, 0.95) 0%, rgba(13, 20, 30, 0.98) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8);
-  border-radius: 20px;
-  width: 100%;
-  max-width: 540px;
-  padding: 32px;
-}
-.match-opt {
-  background: rgba(0,0,0,0.25);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
-  padding: 14px 18px;
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.match-opt:hover {
-  border-color: var(--accent);
-  background: rgba(232, 146, 74, 0.03);
-  transform: translateX(4px);
-}
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 16px;
-  margin-bottom: 20px;
-}
-.modal-title {
-  font-weight: 800;
-  font-size: 16px;
-  color: #fff;
-}
-.modal-subtitle {
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 12px;
-}
-.modal-search-box {
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  text-align: center;
-  margin-bottom: 20px;
-}
-.modal-search-label {
-  font-size: 10px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  margin-bottom: 6px;
-}
-.modal-search-val {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--accent-light);
-}
-.modal-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  margin-bottom: 10px;
-}
-.modal-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-.modal-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-  margin-top: 20px;
-}
-.hidden {
-  display: none !important;
-}
 </style>
 </head>
 
@@ -948,6 +724,12 @@ tr:hover td {
             <div><label class="field">Last Name *</label><select id="sel-m-last"></select></div>
             <div class="mapping-span-2"><label class="field">Other Name</label><select id="sel-m-other"></select></div>
           </div>
+          <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+          <div class="mapping-grid">
+            <div><label class="field">National ID</label><select id="sel-m-natid"></select></div>
+            <div><label class="field">SSNIT ID</label><select id="sel-m-ssnit"></select></div>
+          </div>
+          <p style="font-size:11.5px;color:var(--muted);line-height:1.4">If both files have National ID or SSNIT numbers, map them. They help tell apart members with the same name, but never assign an ID on their own.</p>
         </div>
       </div>
     </div>
@@ -969,25 +751,9 @@ tr:hover td {
 
     <div class="config-grid">
       <div><label class="field">Branch / Management Unit</label><input type="text" id="cfg-branch" value="FANTEAKWA NORTH DISTRICT ASSEMBLY" placeholder="e.g. FANTEAKWA NORTH DISTRICT ASSEMBLY"></div>
-      <div><label class="field">Region</label><input type="text" id="cfg-region" value="EASTERN REGION" placeholder="e.g. EASTERN REGION"></div>
-      <div class="date-field" data-datefield>
-        <label class="field">Cycle Date</label>
-        <input type="hidden" id="cfg-cycle" value="">
-        <div class="date-input-wrap">
-          <input type="text" class="date-display" id="cfg-cycle-display" placeholder="mm/dd/yyyy" autocomplete="off" inputmode="numeric" readonly>
-          <svg class="date-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/></svg>
-        </div>
-        <div class="date-popover hidden"></div>
-      </div>
-      <div class="date-field" data-datefield>
-        <label class="field">Investment Date</label>
-        <input type="hidden" id="cfg-invest" value="">
-        <div class="date-input-wrap">
-          <input type="text" class="date-display" id="cfg-invest-display" placeholder="mm/dd/yyyy" autocomplete="off" inputmode="numeric" readonly>
-          <svg class="date-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/></svg>
-        </div>
-        <div class="date-popover hidden"></div>
-      </div>
+      <div><label class="field">Region</label><select id="cfg-region" data-regions="EASTERN REGION"></select></div>
+      <div data-date="cfg-cycle" data-label="Cycle Date"></div>
+      <div data-date="cfg-invest" data-label="Investment Date"></div>
     </div>
     <div class="filename-row">
       <label class="field">Output File Name</label>
@@ -1097,40 +863,17 @@ tr:hover td {
 
 </div>
 
-<!-- Review Modal -->
-<div id="review-modal" class="modal-bg hidden">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">Manual Review</span>
-      <span id="modal-threshold-badge" class="pill p-yellow">Score &lt; 80%</span>
-    </div>
-    <p class="modal-subtitle">Confirm the correct master database match for the employee name below:</p>
-    
-    <div class="modal-search-box">
-      <div class="modal-search-label">Searching For Record</div>
-      <strong id="modal-search-name" class="modal-search-val"></strong>
-    </div>
-    
-    <p class="modal-section-title">Potential Matches</p>
-    <div id="modal-options" class="modal-options-list"></div>
-    
-    <div class="modal-footer">
-      <span id="queue-counter" style="font-size:12px;color:var(--muted);font-weight:500"></span>
-      <button id="btn-skip" class="btn btn-ghost" style="padding:10px 20px;font-size:12.5px">No Match / Skip</button>
-    </div>
-  </div>
-</div>
-
-
+<script src="page-tools.js"></script>
+<script src="date-picker.js"></script>
 <script>
+const { toPerson, displayName, excelRow, escapeHtml, parseAmount, describeRow, populateSelect, reviewRows } = HedgePage;
+
 // ─── STATE ───────────────────────────────────────────────────────────────────
 const state = {
   nameData: [],
   masterData: [],
   processedData: [],
-  fuseFullName: null,
-  fuseWeighted: null,
-  exactLookup: null,
+  matcher: null,
 };
 
 // ─── DOM REFS ─────────────────────────────────────────────────────────────────
@@ -1154,12 +897,13 @@ const dom = {
   selMFirst: document.getElementById('sel-m-first'),
   selMOther: document.getElementById('sel-m-other'),
   selMLast: document.getElementById('sel-m-last'),
+  selMNatId: document.getElementById('sel-m-natid'),
+  selMSsnit: document.getElementById('sel-m-ssnit'),
   btnProcess: document.getElementById('btn-process'),
   btnDownloadMatch: document.getElementById('btn-download-match'),
   btnDownloadFanteakwa: document.getElementById('btn-download-fanteakwa'),
   btnReviewNotFound: document.getElementById('btn-review-notfound'),
   btnReviewLabel: document.getElementById('btn-review-notfound-label'),
-  btnSkip: document.getElementById('btn-skip'),
   thresholdSlider: document.getElementById('threshold'),
   thresholdVal: document.getElementById('threshold-val'),
   progressContainer: document.getElementById('progress-container'),
@@ -1175,11 +919,6 @@ const dom = {
   tableFilter: document.getElementById('table-filter'),
   tableFilterStatus: document.getElementById('table-filter-status'),
   filterCount: document.getElementById('filter-count'),
-  reviewModal: document.getElementById('review-modal'),
-  modalSearchName: document.getElementById('modal-search-name'),
-  modalOptions: document.getElementById('modal-options'),
-  modalThresholdBadge: document.getElementById('modal-threshold-badge'),
-  queueCounter: document.getElementById('queue-counter'),
   // Output config
   cfgBranch: document.getElementById('cfg-branch'),
   cfgRegion: document.getElementById('cfg-region'),
@@ -1188,200 +927,7 @@ const dom = {
   cfgOutputName: document.getElementById('cfg-output-name'),
 };
 
-// ─── MATCHING LOGIC ───────────────────────────────────────────────────────────
-const HONORIFICS = /^(mr|mrs|ms|miss|dr|prof|rev|hon|sir|lady|capt|col|sgt|cpl|pvt|eng|esq)\.?\s+/gi;
-const NAME_SUFFIXES = /\b(jr|sr|ii|iii|iv|v)\b\.?/gi;
-const SEARCH_LIMIT = 10;
-
-function stripDiacritics(text) {
-  return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-function normalizeName(name) {
-  return stripDiacritics(String(name || '').toLowerCase())
-    .replace(HONORIFICS, '')
-    .replace(NAME_SUFFIXES, '')
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function tokenizeName(name) {
-  return normalizeName(name).split(' ').filter(Boolean);
-}
-
-function tokenSignature(tokens) {
-  return [...new Set(tokens)].sort().join(' ');
-}
-
-function namePermutations(first, other, last) {
-  const f = normalizeName(first), o = normalizeName(other), l = normalizeName(last);
-  const tokens = [f, o, l].filter(Boolean).join(' ').split(' ').filter(Boolean);
-  return [...new Set([
-    [f, o, l].filter(Boolean).join(' '),
-    [f, l].filter(Boolean).join(' '),
-    [l, f, o].filter(Boolean).join(' '),
-    [l, f].filter(Boolean).join(' '),
-    tokens.join(' '),
-    tokenSignature(tokens),
-  ])].filter(Boolean);
-}
-
-function createSearchList(masterRows, masterKeys) {
-  return masterRows.map(row => {
-    const first = row[masterKeys.f] || '';
-    const other = masterKeys.o && masterKeys.o !== '__none__' ? row[masterKeys.o] || '' : '';
-    const last = row[masterKeys.l] || '';
-    const nf = normalizeName(first), no = normalizeName(other), nl = normalizeName(last);
-    const tokens = [nf, no, nl].filter(Boolean).join(' ').split(' ').filter(Boolean);
-    return {
-      id: row[masterKeys.id],
-      fullName: [nf, no, nl].filter(Boolean).join(' '),
-      fullNameRev: [nl, nf, no].filter(Boolean).join(' '),
-      tokenSignature: tokenSignature(tokens),
-      firstName: nf, lastName: nl,
-      tokens,
-      raw: row,
-    };
-  });
-}
-
-function buildExactLookup(searchList) {
-  const lookup = new Map();
-  for (const item of searchList) {
-    for (const key of [item.fullName, item.fullNameRev, item.tokenSignature]) {
-      if (!key) continue;
-      const bucket = lookup.get(key);
-      if (bucket) bucket.push(item);
-      else lookup.set(key, [item]);
-    }
-  }
-  return lookup;
-}
-
-function buildDisplayName(row, keys) {
-  const f = row[keys.f] || '';
-  const o = keys.o && keys.o !== '__none__' ? row[keys.o] || '' : '';
-  const l = row[keys.l] || '';
-  return `${f} ${o} ${l}`.replace(/\s+/g, ' ').trim();
-}
-
-function bestFuseResults(fuse, permutations) {
-  let best = [], bestScore = Infinity;
-  for (const q of permutations) {
-    const r = fuse.search(q, { limit: SEARCH_LIMIT });
-    if (r.length > 0 && r[0].score < bestScore) { bestScore = r[0].score; best = r; }
-  }
-  return best;
-}
-
-function tokenOverlapScore(queryTokens, candidateTokens) {
-  if (!queryTokens.length || !candidateTokens.length) return 0;
-  const querySet = new Set(queryTokens);
-  const candidateSet = new Set(candidateTokens);
-  let matches = 0;
-  querySet.forEach(token => {
-    if (candidateSet.has(token)) matches++;
-  });
-  return matches / Math.max(querySet.size, candidateSet.size);
-}
-
-// ─── PHONETIC MATCHING (Soundex) ───────────────────────────────────────────
-// Catches same-sounding, differently-spelled names — e.g. "Mensah"/"Mensa",
-// "Owusu"/"Owusuh", "Asante"/"Asanti", "Boateng"/"Boatin" — that pure
-// edit-distance fuzzy matching can miss when the spelling drifts too far.
-const SOUNDEX_CODES = { B:'1',F:'1',P:'1',V:'1', C:'2',G:'2',J:'2',K:'2',Q:'2',S:'2',X:'2',Z:'2', D:'3',T:'3', L:'4', M:'5',N:'5', R:'6' };
-
-function soundex(token) {
-  const s = String(token || '').toUpperCase().replace(/[^A-Z]/g, '');
-  if (!s) return '';
-  let result = s[0];
-  let prevCode = SOUNDEX_CODES[s[0]] || '';
-  for (let i = 1; i < s.length && result.length < 4; i++) {
-    const c = s[i];
-    const code = SOUNDEX_CODES[c] || '';
-    if (code) {
-      if (code !== prevCode) result += code;
-      prevCode = code;
-    } else if (c !== 'H' && c !== 'W') {
-      prevCode = '';
-    }
-  }
-  return (result + '000').slice(0, 4);
-}
-
-function phoneticTokenOverlapScore(queryTokens, candidateTokens) {
-  if (!queryTokens.length || !candidateTokens.length) return 0;
-  const candidateCodes = new Set(candidateTokens.map(soundex).filter(Boolean));
-  const queryCodes = queryTokens.map(soundex).filter(Boolean);
-  if (!queryCodes.length || !candidateCodes.size) return 0;
-  let matches = 0;
-  new Set(queryCodes).forEach(code => { if (candidateCodes.has(code)) matches++; });
-  return matches / Math.max(new Set(queryCodes).size, candidateCodes.size);
-}
-
-function adjustedResultScore(result, queryTokens) {
-  const fuseScore = 1 - result.score;
-  const candidateTokens = result.item.tokens || tokenizeName(result.item.fullName);
-  const overlap = tokenOverlapScore(queryTokens, candidateTokens);
-  const phoneticOverlap = phoneticTokenOverlapScore(queryTokens, candidateTokens);
-  const queryFirst = queryTokens[0] || '';
-  const queryLast = queryTokens[queryTokens.length - 1] || '';
-  const candFirst = candidateTokens[0] || '';
-  const candLast = candidateTokens[candidateTokens.length - 1] || '';
-  const firstBonus = queryFirst && candFirst === queryFirst ? 0.06
-                    : queryFirst && candFirst && soundex(queryFirst) === soundex(candFirst) ? 0.03 : 0;
-  const lastBonus = queryLast && candLast === queryLast ? 0.08
-                   : queryLast && candLast && soundex(queryLast) === soundex(candLast) ? 0.04 : 0;
-  return Math.min(1, fuseScore * 0.55 + overlap * 0.20 + phoneticOverlap * 0.15 + firstBonus + lastBonus);
-}
-
-function rerankResults(results, queryTokens) {
-  return results
-    .map(result => ({
-      ...result,
-      adjustedScore: adjustedResultScore(result, queryTokens),
-    }))
-    .sort((a, b) => b.adjustedScore - a.adjustedScore);
-}
-
-function chooseBestResults(fuses, permutations, queryTokens, exactLookup) {
-  for (const q of permutations) {
-    const exact = exactLookup.get(q);
-    if (exact && exact.length > 0) {
-      return exact.map(item => ({ item, score: 0, adjustedScore: 1 }));
-    }
-  }
-  const p = bestFuseResults(fuses.fullName, permutations);
-  const w = bestFuseResults(fuses.weighted, permutations);
-  const chosen = (w.length > 0 && (p.length === 0 || w[0].score < p[0].score)) ? w : p;
-  return rerankResults(chosen, queryTokens);
-}
-
-function createFuses(searchList) {
-  return {
-    fullName: new Fuse(searchList, { keys: ['fullName','fullNameRev','tokenSignature'], includeScore: true, threshold: 0.45, ignoreLocation: true }),
-    weighted: new Fuse(searchList, { keys: [{ name:'lastName', weight:0.55 },{ name:'firstName', weight:0.3 },{ name:'tokenSignature', weight:0.15 }], includeScore: true, threshold: 0.45, ignoreLocation: true }),
-  };
-}
-
 // ─── UPLOAD HANDLER ───────────────────────────────────────────────────────────
-function populateSelect(select, headers, autoKeywords) {
-  select.innerHTML = '<option value="">-- Select --</option>';
-  if (select.id.includes('other') || select.id.includes('natid') || select.id.includes('ssnit')) {
-    select.innerHTML += '<option value="__none__">(No Column)</option>';
-    select.value = '__none__';
-  }
-  headers.forEach(h => {
-    const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const opt = document.createElement('option');
-    opt.value = h; opt.text = h;
-    select.appendChild(opt);
-    if (autoKeywords.some(kw => clean.includes(kw))) select.value = h;
-  });
-}
-
 function handleUpload(event, type) {
   const file = event.target.files[0];
   if (!file) return;
@@ -1399,13 +945,13 @@ function handleUpload(event, type) {
       dom.labelNames.style.color = 'var(--green)';
       dom.labelNames.style.fontWeight = '700';
       dom.mapNames.classList.remove('hidden');
-      populateSelect(dom.selNFirst, headers, ['first','fname','given']);
-      populateSelect(dom.selNOther, headers, ['other','middle','mname']);
-      populateSelect(dom.selNLast, headers, ['last','lname','surname']);
-      populateSelect(dom.selNSalary, headers, ['salary','basic','wage']);
-      populateSelect(dom.selNTier2, headers, ['tier2','2nd','second','tier_2']);
-      populateSelect(dom.selNNatId, headers, ['nationalid','national','ghanacard','nid']);
-      populateSelect(dom.selNSsnit, headers, ['ssnit','ssnitid','ssnitno']);
+      populateSelect(dom.selNFirst, headers, 'first');
+      populateSelect(dom.selNOther, headers, 'other');
+      populateSelect(dom.selNLast, headers, 'last');
+      populateSelect(dom.selNSalary, headers, 'salary');
+      populateSelect(dom.selNTier2, headers, 'tier2');
+      populateSelect(dom.selNNatId, headers, 'natid');
+      populateSelect(dom.selNSsnit, headers, 'ssnit');
     } else {
       state.masterData = rows;
       dom.dropMaster.classList.add('loaded');
@@ -1413,10 +959,12 @@ function handleUpload(event, type) {
       dom.labelMaster.style.color = 'var(--green)';
       dom.labelMaster.style.fontWeight = '700';
       dom.mapMaster.classList.remove('hidden');
-      populateSelect(dom.selMId, headers, ['id','emp','no','code','member']);
-      populateSelect(dom.selMFirst, headers, ['first','fname','given']);
-      populateSelect(dom.selMOther, headers, ['other','middle','mname']);
-      populateSelect(dom.selMLast, headers, ['last','lname','surname']);
+      populateSelect(dom.selMId, headers, 'id');
+      populateSelect(dom.selMFirst, headers, 'first');
+      populateSelect(dom.selMOther, headers, 'other');
+      populateSelect(dom.selMLast, headers, 'last');
+      populateSelect(dom.selMNatId, headers, 'natid');
+      populateSelect(dom.selMSsnit, headers, 'ssnit');
     }
     validateForm();
   };
@@ -1436,127 +984,69 @@ function validateForm() {
   }
 }
 
-// ─── MODAL / MANUAL REVIEW ────────────────────────────────────────────────────
-let resolveChoice = null;
-
-function askUserToChoose(searchName, results) {
-  return new Promise(resolve => {
-    resolveChoice = resolve;
-    dom.modalSearchName.textContent = searchName;
-    dom.reviewModal.classList.remove('hidden');
-    dom.modalOptions.innerHTML = '';
-
-    results.slice(0, 8).forEach(r => {
-      const score = parseFloat((r.adjustedScore ?? (1 - r.score)).toFixed(4));
-      const mk = getMasterKeys();
-      const mFirst = r.item.raw[mk.f] || '';
-      const mOther = mk.o && mk.o !== '__none__' ? r.item.raw[mk.o] || '' : '';
-      const mLast  = r.item.raw[mk.l] || '';
-      const fullName = [mFirst, mOther, mLast].filter(Boolean).join(' ');
-      const div = document.createElement('div');
-      div.className = 'match-opt';
-      div.innerHTML = `
-        <div>
-          <div style="font-weight:700;font-size:14px">${fullName}</div>
-          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px">${r.item.id}</div>
-        </div>
-        <span class="pill ${score >= .7 ? 'p-green' : score >= .5 ? 'p-yellow' : 'p-red'}">${(score*100).toFixed(1)}%</span>
-      `;
-      div.addEventListener('click', () => {
-        dom.reviewModal.classList.add('hidden');
-        resolve({ id: r.item.id, name: r.item.fullName, score });
-      });
-      dom.modalOptions.appendChild(div);
-    });
-  });
-}
-
-dom.btnSkip.addEventListener('click', () => {
-  dom.reviewModal.classList.add('hidden');
-  if (resolveChoice) resolveChoice({ id: 'NOT FOUND', name: '-', score: 0 });
-});
-
+// ─── MANUAL REVIEW (the popup itself lives in page-tools.js) ──────────────────
 function getNameKeys() {
-  return { f: dom.selNFirst.value, o: dom.selNOther.value, l: dom.selNLast.value };
+  return { f: dom.selNFirst.value, o: dom.selNOther.value, l: dom.selNLast.value, nat: dom.selNNatId.value, ssnit: dom.selNSsnit.value };
 }
 function getMasterKeys() {
-  return { id: dom.selMId.value, f: dom.selMFirst.value, o: dom.selMOther.value, l: dom.selMLast.value };
+  return { id: dom.selMId.value, f: dom.selMFirst.value, o: dom.selMOther.value, l: dom.selMLast.value, nat: dom.selMNatId.value, ssnit: dom.selMSsnit.value };
 }
+
+function setMatch(row, type, option, note) {
+  row._matchType = type;
+  row['Found ID'] = option ? option.member.id : 'NOT FOUND';
+  row['Master List Name'] = option ? displayName(option.member.raw, getMasterKeys()) : '-';
+  row['Confidence'] = option ? `${(option.score * 100).toFixed(1)}%` : '-';
+  row['Note'] = note;
+}
+
+const reviewPage = {
+  choose: (row, option) => setMatch(row, option ? 'manual' : 'notfound', option, `${option ? 'Chosen by hand' : 'No match chosen'}. ${row.reason}`),
+  lookup: text => state.matcher.lookup(text),
+  describe: o => ({ name: displayName(o.member.raw, getMasterKeys()), details: describeRow(o.member.raw, getMasterKeys()) }),
+  idsInUse: row => new Map(state.processedData
+    .filter(r => r !== row && r._matchType !== 'notfound')
+    .map(r => [String(r['Found ID']).trim(), excelRow(r.raw)])),
+};
 
 // ─── MATCHER ──────────────────────────────────────────────────────────────────
 async function runMatcher() {
   const nameKeys = getNameKeys(), masterKeys = getMasterKeys();
-  const searchList = createSearchList(state.masterData, masterKeys);
-  const fuses = createFuses(searchList);
-  state.fuseFullName = fuses.fullName;
-  state.fuseWeighted = fuses.weighted;
-  state.exactLookup = buildExactLookup(searchList);
-  state.processedData = [];
-  const autoLimit = parseInt(dom.thresholdSlider.value) / 100;
-  dom.modalThresholdBadge.textContent = `Score < ${dom.thresholdSlider.value}%`;
+  const threshold = parseInt(dom.thresholdSlider.value) / 100;
+  state.matcher = HedgeMatcher.createMatcher(
+    state.masterData.map(row => toPerson(row, masterKeys)));
 
+  const found = [];
   for (let i = 0; i < state.nameData.length; i++) {
-    const sourceRow = state.nameData[i];
-    const displayName = buildDisplayName(sourceRow, nameKeys);
-    const perms = namePermutations(sourceRow[nameKeys.f], sourceRow[nameKeys.o], sourceRow[nameKeys.l]);
-    const queryTokens = tokenizeName(displayName);
-    const results = chooseBestResults(fuses, perms, queryTokens, state.exactLookup);
-    let match = { id: 'NOT FOUND', name: '-', score: 0, type: 'notfound' };
-
-    if (results.length > 0) {
-      const topScore = parseFloat((results[0].adjustedScore ?? (1 - results[0].score)).toFixed(4));
-      if (topScore >= autoLimit) {
-        match = { id: results[0].item.id, name: results[0].item.fullName, score: topScore, type: 'auto' };
-      } else {
-        dom.queueCounter.textContent = `Row ${i+1} of ${state.nameData.length}`;
-        const chosen = await askUserToChoose(displayName, results);
-        match = { ...chosen, type: chosen.id === 'NOT FOUND' ? 'notfound' : 'manual' };
-      }
+    found.push(state.matcher.find(toPerson(state.nameData[i], nameKeys)));
+    if (i % 200 === 0) {
+      const pct = Math.round(((i + 1) / state.nameData.length) * 100);
+      dom.progressBar.style.width = pct + '%';
+      dom.progressText.textContent = pct + '%';
+      await new Promise(r => setTimeout(r, 0));
     }
-
-    // Pull the original name parts from the source row for the output file
-    state.processedData.push({
-      'Name List Name': displayName,
-      'Found ID': match.id,
-      'Master List Name': match.name,
-      'Confidence': match.score > 0 ? `${(match.score*100).toFixed(1)}%` : '-',
-      _matchType: match.type,
-      _row: sourceRow,
-    });
-
-    // Update progress
-    const pct = Math.round(((i+1) / state.nameData.length) * 100);
-    dom.progressBar.style.width = pct + '%';
-    dom.progressText.textContent = pct + '%';
-    if (i % 50 === 0) await new Promise(r => setTimeout(r, 0));
   }
+  dom.progressBar.style.width = '100%';
+
+  state.processedData = state.matcher.decide(found, threshold).map((result, i) => {
+    const raw = state.nameData[i], name = displayName(raw, nameKeys);
+    const row = { 'Name List Name': name, raw, name, details: describeRow(raw, nameKeys), options: result.options, reason: result.reason };
+    if (result.status === 'auto') setMatch(row, 'auto', result.best, result.reason);
+    else setMatch(row, 'notfound', null, (result.status === 'review' ? 'Needs review. ' : '') + result.reason);
+    return row;
+  });
+
+  // Every certain match is done first; the questions come together at the end.
+  await reviewRows(state.processedData.filter(r => r._matchType === 'notfound' && r.options.length), reviewPage);
   return state.processedData;
 }
 
 async function reviewNotFound() {
-  const notFoundRows = state.processedData.filter(r => r._matchType === 'notfound');
-  if (!notFoundRows.length) return;
-  const nameKeys = getNameKeys();
-
-  for (let i = 0; i < notFoundRows.length; i++) {
-    const row = notFoundRows[i];
-    const perms = namePermutations(
-      row._row[nameKeys.f] || '',
-      nameKeys.o !== '__none__' ? row._row[nameKeys.o] : '',
-      row._row[nameKeys.l] || ''
-    );
-    const queryTokens = tokenizeName(row['Name List Name']);
-    const results = chooseBestResults({ fullName: state.fuseFullName, weighted: state.fuseWeighted }, perms, queryTokens, state.exactLookup);
-    dom.queueCounter.textContent = `Not Found ${i+1} of ${notFoundRows.length}`;
-    const chosen = await askUserToChoose(row['Name List Name'], results);
-    const idx = state.processedData.indexOf(row);
-    if (idx !== -1) {
-      state.processedData[idx]['Found ID'] = chosen.id;
-      state.processedData[idx]['Master List Name'] = chosen.name;
-      state.processedData[idx]['Confidence'] = chosen.score > 0 ? `${(chosen.score*100).toFixed(1)}%` : '-';
-      state.processedData[idx]._matchType = chosen.id === 'NOT FOUND' ? 'notfound' : 'manual';
-    }
-  }
+  const rows = state.processedData.filter(r => r._matchType === 'notfound');
+  rows.forEach(r => {
+    if (!r.options.length) r.options = state.matcher.search(toPerson(r.raw, getNameKeys()));
+  });
+  await reviewRows(rows, reviewPage);
   renderResults();
 }
 
@@ -1582,18 +1072,18 @@ function filterTable() {
   const q = dom.tableFilter.value.toLowerCase();
   const status = dom.tableFilterStatus.value;
   const filtered = state.processedData.filter(r => {
-    const matchQ = !q || r['Name List Name'].toLowerCase().includes(q) || r['Found ID'].toLowerCase().includes(q);
+    const matchQ = !q || r['Name List Name'].toLowerCase().includes(q) || String(r['Found ID']).toLowerCase().includes(q);
     const matchS = status === 'all' || (status === 'found' && r._matchType !== 'notfound') || (status === 'notfound' && r._matchType === 'notfound');
     return matchQ && matchS;
   });
 
   dom.tableBody.innerHTML = filtered.map(r => `
     <tr>
-      <td style="font-weight:600">${r['Name List Name']}</td>
-      <td class="mono" style="font-size:12px">${r['Found ID']}</td>
-      <td style="color:var(--muted);font-size:12px">${r['Master List Name']}</td>
+      <td style="font-weight:600">${escapeHtml(r['Name List Name'])}</td>
+      <td class="mono" style="font-size:12px">${escapeHtml(r['Found ID'])}</td>
+      <td style="color:var(--muted);font-size:12px">${escapeHtml(r['Master List Name'])}</td>
       <td><span class="pill ${r._matchType==='notfound'?'p-red':r._matchType==='auto'?'p-green':'p-blue'}">${r['Confidence']}</span></td>
-      <td><span class="pill ${r._matchType==='auto'?'p-green':r._matchType==='manual'?'p-blue':'p-red'}">${r._matchType==='auto'?'Auto':r._matchType==='manual'?'Manual':'Not Found'}</span></td>
+      <td><span class="pill ${r._matchType==='auto'?'p-green':r._matchType==='manual'?'p-blue':'p-red'}">${r._matchType==='auto'?'Auto':r._matchType==='manual'?'Manual':'Not Found'}</span><div class="match-details">${escapeHtml(r['Note'])}</div></td>
     </tr>
   `).join('');
   dom.filterCount.textContent = `Showing ${filtered.length} of ${state.processedData.length}`;
@@ -1607,6 +1097,7 @@ function downloadMatchResults() {
     'Master List Name': r['Master List Name'],
     'Confidence': r['Confidence'],
     'Status': r._matchType === 'auto' ? 'Auto' : r._matchType === 'manual' ? 'Manual' : 'Not Found',
+    'Note': r['Note'],
   }));
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -1670,13 +1161,13 @@ function downloadFanteakwaFile() {
   ];
 
   const rows = state.processedData.map(r => {
-    const src = r._row || {};
+    const src = r.raw;
     const firstName  = String(src[nameKeys.f]  || '').trim();
     const otherNames = nameKeys.o && nameKeys.o !== '__none__' ? String(src[nameKeys.o] || '').trim() : '';
     const surname    = String(src[nameKeys.l]  || '').trim();
     // Read salary and 2nd tier from the source row's own columns
-    const salary = parseFloat(src[salarCol]) || 0;
-    const tier2  = parseFloat(src[tier2Col])  || 0;
+    const salary = parseAmount(src[salarCol]);
+    const tier2  = parseAmount(src[tier2Col]);
     // Read National ID / SSNIT ID from the source row's own columns, if mapped
     const nationalId = (natIdCol && natIdCol !== '__none__') ? String(src[natIdCol] || '').trim() : '';
     const ssnitId    = (ssnitCol && ssnitCol !== '__none__') ? String(src[ssnitCol] || '').trim() : '';
@@ -1798,231 +1289,8 @@ dom.thresholdSlider.addEventListener('input', () => {
 });
 dom.tableFilter.addEventListener('input', filterTable);
 dom.tableFilterStatus.addEventListener('change', filterTable);
-[dom.selNFirst,dom.selNOther,dom.selNLast,dom.selNSalary,dom.selNTier2,dom.selNNatId,dom.selNSsnit,dom.selMId,dom.selMFirst,dom.selMOther,dom.selMLast]
+[dom.selNFirst,dom.selNOther,dom.selNLast,dom.selNSalary,dom.selNTier2,dom.selNNatId,dom.selNSsnit,dom.selMId,dom.selMFirst,dom.selMOther,dom.selMLast,dom.selMNatId,dom.selMSsnit]
   .forEach(s => s.addEventListener('change', validateForm));
-
-// ─── CUSTOM DATE PICKER (always mm/dd/yyyy — independent of browser/OS locale) ─
-//
-// Native <input type="date"> renders and displays using the browser/OS locale
-// setting, not the page's own code — that's why the same field can look like
-// mm/dd/yyyy on one machine and dd/mm/yyyy on another. This custom widget owns
-// its own rendering, so the display format is guaranteed everywhere.
-//
-// Each field pairs:
-//   - a hidden input (id="cfg-cycle" / "cfg-invest") holding the ISO value
-//     (YYYY-MM-DD), which is what the rest of the app (isoToMDY, downloads)
-//     already reads from — unchanged.
-//   - a visible text input (id="cfg-cycle-display" / "cfg-invest-display")
-//     that always shows MM/DD/YYYY, with a click-to-open calendar popover.
-function pad2(n) { return String(n).padStart(2, '0'); }
-
-function initDatePicker(hiddenId, displayId) {
-  const hidden = document.getElementById(hiddenId);
-  const display = document.getElementById(displayId);
-  const field = display.closest('[data-datefield]');
-  const popover = field.querySelector('.date-popover');
-
-  popover.classList.add('date-popover-portal');
-  document.body.appendChild(popover);
-
-  function positionPopover() {
-    const rect = display.getBoundingClientRect();
-    popover.style.position = 'fixed';
-    popover.style.top = `${rect.bottom + 6}px`;
-    popover.style.left = `${rect.left}px`;
-  }
-
-  let viewDate = new Date();
-  let selected = null;
-
-  function isoOf(d) {
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  }
-  function mdyOf(d) {
-    return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}/${d.getFullYear()}`;
-  }
-  function setSelected(d) {
-    selected = d;
-    hidden.value = d ? isoOf(d) : '';
-    display.value = d ? mdyOf(d) : '';
-  }
-  function sameDay(a, b) {
-    return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  }
-  function parseDisplayDate(value) {
-    const match = String(value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!match) return null;
-    const [, mo, da, yr] = match;
-    const date = new Date(Number(yr), Number(mo) - 1, Number(da));
-    if (date.getFullYear() !== Number(yr) || date.getMonth() !== Number(mo) - 1 || date.getDate() !== Number(da)) {
-      return null;
-    }
-    return date;
-  }
-
-  function render() {
-    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const year = viewDate.getFullYear();
-    const month = viewDate.getMonth();
-    const firstOfMonth = new Date(year, month, 1);
-    const startWeekday = firstOfMonth.getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const daysInPrevMonth = new Date(year, month, 0).getDate();
-    const today = new Date();
-
-    let cells = '';
-    for (let i = startWeekday - 1; i >= 0; i--) {
-      const dayNum = daysInPrevMonth - i;
-      cells += `<button type="button" class="date-pop-day muted" data-nav="prev" data-day="${dayNum}">${dayNum}</button>`;
-    }
-    for (let day = 1; day <= daysInMonth; day++) {
-      const cellDate = new Date(year, month, day);
-      const classes = ['date-pop-day'];
-      if (sameDay(cellDate, today)) classes.push('today');
-      if (sameDay(cellDate, selected)) classes.push('selected');
-      cells += `<button type="button" class="${classes.join(' ')}" data-day="${day}">${day}</button>`;
-    }
-    const totalCells = startWeekday + daysInMonth;
-    const trailingDays = (7 - (totalCells % 7)) % 7;
-    for (let day = 1; day <= trailingDays; day++) {
-      cells += `<button type="button" class="date-pop-day muted" data-nav="next" data-day="${day}">${day}</button>`;
-    }
-
-    popover.innerHTML = `
-      <div class="date-pop-header">
-        <div class="date-pop-title-row">
-          <select class="date-pop-month" aria-label="Month">
-            ${monthNames.map((name, idx) => `<option value="${idx}" ${idx === month ? 'selected' : ''}>${name}</option>`).join('')}
-          </select>
-          <input type="number" class="date-pop-year" min="1900" max="9999" value="${year}" aria-label="Year">
-        </div>
-        <div class="date-pop-nav">
-          <button type="button" data-act="prev-year" aria-label="Previous year" title="Previous year">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 17l-6-5 6-5M11 17l-6-5 6-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button type="button" data-act="prev-month" aria-label="Previous month" title="Previous month">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button type="button" data-act="next-month" aria-label="Next month" title="Next month">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button type="button" data-act="next-year" aria-label="Next year" title="Next year">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 17l6-5-6-5M13 17l6-5-6-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="date-pop-grid">
-        ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => `<div class="date-pop-dow">${d}</div>`).join('')}
-        ${cells}
-      </div>
-      <div class="date-pop-footer">
-        <button type="button" data-act="clear">Clear</button>
-        <button type="button" data-act="today">Today</button>
-      </div>
-    `;
-  }
-
-  function open() {
-    const parsedDate = parseDisplayDate(display.value);
-    if (parsedDate) {
-      selected = parsedDate;
-      viewDate = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1);
-    } else if (selected) {
-      viewDate = new Date(selected.getFullYear(), selected.getMonth(), 1);
-    } else {
-      viewDate = new Date();
-    }
-    render();
-    positionPopover();
-    popover.classList.remove('hidden');
-  }
-
-  function close() {
-    popover.classList.add('hidden');
-  }
-
-  display.addEventListener('click', () => {
-    const wasHidden = popover.classList.contains('hidden');
-    document.querySelectorAll('.date-popover').forEach(p => p.classList.add('hidden'));
-    if (wasHidden) open();
-  });
-
-  window.addEventListener('scroll', () => { if (!popover.classList.contains('hidden')) positionPopover(); }, true);
-  window.addEventListener('resize', () => { if (!popover.classList.contains('hidden')) positionPopover(); });
-
-  display.addEventListener('input', () => {
-    const parsed = parseDisplayDate(display.value);
-    if (parsed) {
-      setSelected(parsed);
-      viewDate = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
-      render();
-    }
-  });
-
-  display.addEventListener('blur', () => {
-    const parsed = parseDisplayDate(display.value);
-    if (parsed) {
-      setSelected(parsed);
-      return;
-    }
-    if (display.value.trim() === '') {
-      setSelected(null);
-      return;
-    }
-    display.value = selected ? mdyOf(selected) : '';
-  });
-
-  popover.addEventListener('input', (event) => {
-    if (event.target.matches('.date-pop-year')) {
-      const year = parseInt(event.target.value, 10);
-      if (year >= 1900 && year <= 9999) {
-        viewDate.setFullYear(year);
-        render();
-      }
-    }
-  });
-
-  popover.addEventListener('change', (event) => {
-    if (event.target.matches('.date-pop-month')) {
-      const month = parseInt(event.target.value, 10);
-      if (!Number.isNaN(month) && month >= 0 && month <= 11) {
-        viewDate.setMonth(month);
-        render();
-      }
-    }
-  });
-
-  popover.addEventListener('click', (e) => {
-    // Stop this click from bubbling to the document-level "click outside
-    // closes it" listener below. Without this, render() rebuilding the
-    // popover's HTML (to show the new month) detaches the exact button the
-    // user clicked; the bubbling event then arrives at that listener holding
-    // a reference to an element no longer in the DOM, so `popover.contains()`
-    // wrongly reports false and the popover slams shut right after opening.
-    e.stopPropagation();
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    if (btn.dataset.act === 'prev-year') { viewDate.setFullYear(viewDate.getFullYear() - 1); render(); return; }
-    if (btn.dataset.act === 'next-year') { viewDate.setFullYear(viewDate.getFullYear() + 1); render(); return; }
-    if (btn.dataset.act === 'prev-month') { viewDate.setMonth(viewDate.getMonth() - 1); render(); return; }
-    if (btn.dataset.act === 'next-month') { viewDate.setMonth(viewDate.getMonth() + 1); render(); return; }
-    if (btn.dataset.act === 'clear') { setSelected(null); close(); return; }
-    if (btn.dataset.act === 'today') { const t = new Date(); setSelected(new Date(t.getFullYear(), t.getMonth(), t.getDate())); viewDate = new Date(t.getFullYear(), t.getMonth(), 1); render(); close(); return; }
-    if (btn.dataset.day) {
-      if (btn.dataset.nav === 'prev') { viewDate.setMonth(viewDate.getMonth() - 1); setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), Number(btn.dataset.day))); close(); return; }
-      if (btn.dataset.nav === 'next') { viewDate.setMonth(viewDate.getMonth() + 1); setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), Number(btn.dataset.day))); close(); return; }
-      setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), Number(btn.dataset.day)));
-      close();
-    }
-  });
-
-  document.addEventListener('click', (event) => {
-    if (!field.contains(event.target) && !popover.contains(event.target)) close();
-  });
-}
-
-initDatePicker('cfg-cycle', 'cfg-cycle-display');
-initDatePicker('cfg-invest', 'cfg-invest-display');
 
 validateForm();
 </script>

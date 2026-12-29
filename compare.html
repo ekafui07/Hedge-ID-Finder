@@ -7,7 +7,8 @@
   <title>Hedge Pensions — Schedule Comparer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.6.2/fuse.min.js"></script>
+  <script src="matcher.js"></script>
+  <script src="reconcile.js"></script>
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
     rel="stylesheet">
@@ -355,7 +356,8 @@
       margin-bottom: 6px;
     }
 
-    select,
+    /* "body select": Tailwind resets the padding of a plain "select" rule. */
+    body select,
     input[type=text],
     input[type=number],
     input[type=date] {
@@ -378,7 +380,7 @@
       box-shadow: 0 0 15px rgba(232, 146, 74, 0.15);
     }
 
-    select {
+    body select {
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
@@ -395,167 +397,6 @@
     input[type=date]::-webkit-calendar-picker-indicator {
       filter: invert(0.8) brightness(1.2);
       cursor: pointer;
-    }
-
-    /* Custom date field */
-    .date-field {
-      position: relative;
-    }
-
-    .date-input-wrap {
-      position: relative;
-    }
-
-    .date-display {
-      cursor: pointer;
-      padding-right: 38px !important;
-    }
-
-    .date-icon {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--muted);
-      pointer-events: none;
-    }
-
-    .date-popover {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      z-index: 50;
-      width: 280px;
-      background: #1b2230;
-      border: 1px solid var(--border2);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.6);
-    }
-
-    .date-popover.hidden {
-      display: none;
-    }
-
-    .date-popover-portal {
-      z-index: 9999;
-    }
-
-    .date-pop-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .date-pop-title {
-      font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 14px;
-      color: #fff;
-    }
-
-    .date-pop-nav {
-      display: flex;
-      gap: 4px;
-    }
-
-    .date-pop-nav button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 4px 6px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .date-pop-nav button:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    .date-pop-title-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .date-pop-year {
-      width: 72px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 4px 8px;
-      font-size: 12px;
-      text-align: center;
-    }
-
-    .date-pop-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
-      text-align: center;
-    }
-
-    .date-pop-dow {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      padding: 6px 0;
-    }
-
-    .date-pop-day {
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 12.5px;
-      padding: 7px 0;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .date-pop-day:hover {
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .date-pop-day.muted {
-      color: var(--muted);
-      opacity: 0.45;
-    }
-
-    .date-pop-day.today {
-      border: 1px solid var(--border2);
-    }
-
-    .date-pop-day.selected {
-      background: var(--blue);
-      color: #fff;
-    }
-
-    .date-pop-footer {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .date-pop-footer button {
-      background: transparent;
-      border: none;
-      color: var(--blue-light);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .date-pop-footer button:hover {
-      text-decoration: underline;
     }
 
     /* Buttons */
@@ -1080,11 +921,10 @@
         <div class="card-sm" style="margin-bottom:12px">
           <div
             style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">
-            MEMBER ID MASTER LIST <span style="color:var(--accent-light);text-transform:none;font-weight:600">(Optional
-              — last-resort fallback)</span></div>
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4">If a name in the new month
-            list can't be matched by National ID, SSNIT ID, or name against the previous month's file, it will be
-            checked against this master list before being marked a plain New Hire.</p>
+            MEMBER ID MASTER LIST <span style="color:var(--accent-light);text-transform:none;font-weight:600">(Optional, but recommended)</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4">Names in the new month
+            list are looked for on the previous month's file first, then on this list. Without it, new employees and
+            anyone who had no ID last month stay without one.</p>
           <div class="drop-zone" id="drop-memberid">
             <input type="file" id="input-memberid" accept=".xlsx,.xls">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
@@ -1125,44 +965,17 @@
         <span class="pill p-blue" style="margin-left:auto">Auto-fill rolled forward schedule</span>
       </div>
       <p style="color:var(--muted);font-size:12.5px;margin-bottom:20px;line-height:1.4">When you generate the New
-        Finalized Submission, these settings apply to the new month's schedule sheet. Branch and Region will default to
-        the values found in your previous month's schedule.</p>
+        Finalized Submission, these settings apply to the new month's schedule sheet. Branch is filled in from your
+        previous month's schedule, and so is Region when it is one of the 10 on the list.</p>
 
       <div class="config-grid">
         <div><label class="field">Branch / Management Unit</label><input type="text" id="cfg-branch" value=""
             placeholder="e.g. FANTEAKWA NORTH DISTRICT ASSEMBLY"></div>
-        <div><label class="field">Region</label><input type="text" id="cfg-region" value=""
-            placeholder="e.g. EASTERN REGION"></div>
+        <div><label class="field">Region</label><select id="cfg-region" data-regions=""></select></div>
 
-        <div class="date-field" data-datefield>
-          <label class="field">New Month Cycle Date</label>
-          <input type="hidden" id="cfg-cycle" value="">
-          <div class="date-input-wrap">
-            <input type="text" class="date-display" id="cfg-cycle-display" placeholder="mm/dd/yyyy" autocomplete="off"
-              inputmode="numeric" readonly>
-            <svg class="date-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-              viewBox="0 0 24 24">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="date-popover hidden"></div>
-        </div>
+        <div data-date="cfg-cycle" data-label="New Month Cycle Date"></div>
 
-        <div class="date-field" data-datefield>
-          <label class="field">New Month Investment Date</label>
-          <input type="hidden" id="cfg-invest" value="">
-          <div class="date-input-wrap">
-            <input type="text" class="date-display" id="cfg-invest-display" placeholder="mm/dd/yyyy" autocomplete="off"
-              inputmode="numeric" readonly>
-            <svg class="date-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-              viewBox="0 0 24 24">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="date-popover hidden"></div>
-        </div>
+        <div data-date="cfg-invest" data-label="New Month Investment Date"></div>
       </div>
 
       <div style="margin-top: 16px">
@@ -1182,7 +995,7 @@
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px">
         <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:8px">
           <label class="field" style="display:flex;justify-content:space-between;align-items:center">
-            <span>Matching tolerance threshold (Fuse.js)</span>
+            <span>Auto-match confidence threshold</span>
             <span id="threshold-val" class="pill p-orange">85%</span>
           </label>
           <input type="range" id="threshold" min="50" max="100" value="85" style="width:100%">
@@ -1256,6 +1069,7 @@
       <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div class="text-base font-extrabold text-white" id="result-count">Comparison Results</div>
         <div class="flex flex-wrap gap-2">
+          <button id="btn-review-missing" class="btn btn-ghost hidden">Review Missing IDs</button>
           <button id="btn-download-report" class="btn btn-ghost">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path
@@ -1334,13 +1148,19 @@
 
   </div>
 
+  <script src="page-tools.js"></script>
+  <script src="date-picker.js"></script>
   <script>
+    const { cell, toPerson, displayName, excelRow, escapeHtml, parseAmount, describeRow, populateSelect, findRegion, reviewRows } = HedgePage;
+
     // ─── STATE ───────────────────────────────────────────────────────────────────
     const state = {
       prevData: [],
       newData: [],
       memberIdData: [],
-      comparedData: [],
+      reconciler: null,
+      matches: [],      // one per row of the new list
+      comparedData: [], // what the table and downloads show, built from matches
     };
 
     // ─── DOM REFS ─────────────────────────────────────────────────────────────────
@@ -1385,6 +1205,7 @@
       btnProcess: document.getElementById('btn-process'),
       btnDownloadReport: document.getElementById('btn-download-report'),
       btnDownloadRolled: document.getElementById('btn-download-rolled'),
+      btnReviewMissing: document.getElementById('btn-review-missing'),
       thresholdSlider: document.getElementById('threshold'),
       thresholdVal: document.getElementById('threshold-val'),
       progressContainer: document.getElementById('progress-container'),
@@ -1417,164 +1238,7 @@
       cfgOutputName: document.getElementById('cfg-output-name'),
     };
 
-    // ─── STRING PROCESSING / SOUNDEX / FUZZY MATCHING ────────────────────────────
-    const HONORIFICS = /^(mr|mrs|ms|miss|dr|prof|rev|hon|sir|lady|capt|col|sgt|cpl|pvt|eng|esq)\.?\s+/gi;
-    const NAME_SUFFIXES = /\b(jr|sr|ii|iii|iv|v)\b\.?/gi;
-
-    function stripDiacritics(text) {
-      return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    }
-
-    function normalizeName(name) {
-      return stripDiacritics(String(name || '').toLowerCase())
-        .replace(HONORIFICS, '')
-        .replace(NAME_SUFFIXES, '')
-        .replace(/&/g, ' and ')
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function tokenizeName(name) {
-      return normalizeName(name).split(' ').filter(Boolean);
-    }
-
-    function tokenSignature(tokens) {
-      return [...new Set(tokens)].sort().join(' ');
-    }
-
-    function namePermutations(first, other, last) {
-      const f = normalizeName(first), o = normalizeName(other), l = normalizeName(last);
-      const tokens = [f, o, l].filter(Boolean).join(' ').split(' ').filter(Boolean);
-      return [...new Set([
-        [f, o, l].filter(Boolean).join(' '),
-        [f, l].filter(Boolean).join(' '),
-        [l, f, o].filter(Boolean).join(' '),
-        [l, f].filter(Boolean).join(' '),
-        tokens.join(' '),
-        tokenSignature(tokens),
-      ])].filter(Boolean);
-    }
-
-    const SOUNDEX_CODES = { B: '1', F: '1', P: '1', V: '1', C: '2', G: '2', J: '2', K: '2', Q: '2', S: '2', X: '2', Z: '2', D: '3', T: '3', L: '4', M: '5', N: '5', R: '6' };
-
-    function soundex(token) {
-      const s = String(token || '').toUpperCase().replace(/[^A-Z]/g, '');
-      if (!s) return '';
-      let result = s[0];
-      let prevCode = SOUNDEX_CODES[s[0]] || '';
-      for (let i = 1; i < s.length && result.length < 4; i++) {
-        const c = s[i];
-        const code = SOUNDEX_CODES[c] || '';
-        if (code) {
-          if (code !== prevCode) result += code;
-          prevCode = code;
-        } else if (c !== 'H' && c !== 'W') {
-          prevCode = '';
-        }
-      }
-      return (result + '000').slice(0, 4);
-    }
-
-    function tokenOverlapScore(queryTokens, candidateTokens) {
-      if (!queryTokens.length || !candidateTokens.length) return 0;
-      const querySet = new Set(queryTokens);
-      const candidateSet = new Set(candidateTokens);
-      let matches = 0;
-      querySet.forEach(token => { if (candidateSet.has(token)) matches++; });
-      return matches / Math.max(querySet.size, candidateSet.size);
-    }
-
-    function phoneticTokenOverlapScore(queryTokens, candidateTokens) {
-      if (!queryTokens.length || !candidateTokens.length) return 0;
-      const candidateCodes = new Set(candidateTokens.map(soundex).filter(Boolean));
-      const queryCodes = queryTokens.map(soundex).filter(Boolean);
-      if (!queryCodes.length || !candidateCodes.size) return 0;
-      let matches = 0;
-      new Set(queryCodes).forEach(code => { if (candidateCodes.has(code)) matches++; });
-      return matches / Math.max(new Set(queryCodes).size, candidateCodes.size);
-    }
-
-    function adjustedResultScore(result, queryTokens) {
-      const fuseScore = 1 - result.score;
-      const candidateTokens = result.item.tokens;
-      const overlap = tokenOverlapScore(queryTokens, candidateTokens);
-      const phoneticOverlap = phoneticTokenOverlapScore(queryTokens, candidateTokens);
-      const queryFirst = queryTokens[0] || '';
-      const queryLast = queryTokens[queryTokens.length - 1] || '';
-      const candFirst = candidateTokens[0] || '';
-      const candLast = candidateTokens[candidateTokens.length - 1] || '';
-
-      const firstBonus = queryFirst && candFirst === queryFirst ? 0.06
-        : queryFirst && candFirst && soundex(queryFirst) === soundex(candFirst) ? 0.03 : 0;
-      const lastBonus = queryLast && candLast === queryLast ? 0.08
-        : queryLast && candLast && soundex(queryLast) === soundex(candLast) ? 0.04 : 0;
-      return Math.min(1, fuseScore * 0.55 + overlap * 0.20 + phoneticOverlap * 0.15 + firstBonus + lastBonus);
-    }
-
-    // Filters out dummy, placeholder, or invalid SSNIT / National ID entries
-    function isCleanId(id) {
-      if (!id) return false;
-      const s = String(id).trim().toLowerCase();
-      const placeholders = [
-        '0', '00', '000', '0000', '00000', '000000', '00000000', '0000000000',
-        'n/a', 'na', 'none', 'nil', '-', '--', 'null', 'pending',
-        'unknown', 'not available', 'not applicable', 'undefined'
-      ];
-      if (placeholders.includes(s)) return false;
-      if (/^[0\s\-._/]+$/.test(s)) return false;
-      return s.length >= 4;
-    }
-
-    // Strict same-person verification to ensure two different people NEVER share the same ID.
-    // Returns true only if nameA and nameB convincingly represent the exact same human being.
-    function isSamePerson(nameA, nameB) {
-      const normA = normalizeName(nameA);
-      const normB = normalizeName(nameB);
-      if (!normA || !normB) return false;
-      if (normA === normB) return true;
-
-      const tokensA = tokenizeName(nameA);
-      const tokensB = tokenizeName(nameB);
-      if (!tokensA.length || !tokensB.length) return false;
-
-      const sigA = tokenSignature(tokensA);
-      const sigB = tokenSignature(tokensB);
-      if (sigA === sigB) return true;
-
-      const overlap = tokenOverlapScore(tokensA, tokensB);
-      const phonetic = phoneticTokenOverlapScore(tokensA, tokensB);
-
-      // Multiple shared tokens (e.g. Kwame Mensah in Kwame Kwesi Mensah)
-      const sharedCount = tokensA.filter(t => tokensB.includes(t)).length;
-      if (sharedCount >= 2 && overlap >= 0.6) return true;
-
-      // Two-token names with high overlap and phonetic agreement
-      if (tokensA.length === 2 && tokensB.length === 2) {
-        if (overlap >= 0.5 && phonetic >= 0.8) return true;
-      }
-
-      // Strong combined token + phonetic similarity
-      return (overlap * 0.6 + phonetic * 0.4) >= 0.70;
-    }
-
     // ─── UPLOAD AND HEADERS ───────────────────────────────────────────────────────
-    function populateSelect(select, headers, autoKeywords) {
-      select.innerHTML = '<option value="">-- Select --</option>';
-      const isOptional = select.id.includes('other') || select.id.includes('natid') || select.id.includes('ssnit');
-      if (isOptional) {
-        select.innerHTML += '<option value="__none__">(No Column)</option>';
-        select.value = '__none__';
-      }
-      headers.forEach(h => {
-        const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const opt = document.createElement('option');
-        opt.value = h; opt.text = h;
-        select.appendChild(opt);
-        if (autoKeywords.some(kw => clean.includes(kw))) select.value = h;
-      });
-    }
-
     function handleUpload(event, type) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1593,20 +1257,20 @@
           dom.labelPrev.style.fontWeight = '700';
           dom.mapPrev.classList.remove('hidden');
 
-          populateSelect(dom.selPFirst, headers, ['first', 'fname', 'given']);
-          populateSelect(dom.selPLast, headers, ['surname', 'last', 'lname', 'family']);
-          populateSelect(dom.selPOther, headers, ['other', 'middle', 'mname']);
-          populateSelect(dom.selPId, headers, ['membership', 'memberid', 'id', 'emp']);
-          populateSelect(dom.selPSalary, headers, ['basic', 'salary', 'wage']);
-          populateSelect(dom.selPTier2, headers, ['2nd', 'second', 'tier2', 'tier_2']);
-          populateSelect(dom.selPNatId, headers, ['national', 'ghanacard', 'nid', 'natid']);
-          populateSelect(dom.selPSsnit, headers, ['ssnit', 'ssnitid', 'ssnitno']);
+          populateSelect(dom.selPFirst, headers, 'first');
+          populateSelect(dom.selPLast, headers, 'last');
+          populateSelect(dom.selPOther, headers, 'other');
+          populateSelect(dom.selPId, headers, 'id');
+          populateSelect(dom.selPSalary, headers, 'salary');
+          populateSelect(dom.selPTier2, headers, 'tier2');
+          populateSelect(dom.selPNatId, headers, 'natid');
+          populateSelect(dom.selPSsnit, headers, 'ssnit');
 
           // Auto fill Branch and Region metadata if found in previous month's rows
           const branchCol = headers.find(h => h.toLowerCase().includes('branch') || h.toLowerCase().includes('unit'));
           const regionCol = headers.find(h => h.toLowerCase().includes('region'));
           if (branchCol && rows[0][branchCol]) dom.cfgBranch.value = rows[0][branchCol];
-          if (regionCol && rows[0][regionCol]) dom.cfgRegion.value = rows[0][regionCol];
+          if (regionCol) dom.cfgRegion.value = findRegion(rows[0][regionCol]);
 
         } else if (type === 'new') {
           state.newData = rows;
@@ -1616,13 +1280,13 @@
           dom.labelNew.style.fontWeight = '700';
           dom.mapNew.classList.remove('hidden');
 
-          populateSelect(dom.selNFirst, headers, ['first', 'fname', 'given']);
-          populateSelect(dom.selNLast, headers, ['last', 'lname', 'surname', 'family']);
-          populateSelect(dom.selNOther, headers, ['other', 'middle', 'mname']);
-          populateSelect(dom.selNSalary, headers, ['basic', 'salary', 'wage']);
-          populateSelect(dom.selNTier2, headers, ['2nd', 'second', 'tier2', 'tier_2']);
-          populateSelect(dom.selNNatId, headers, ['national', 'ghanacard', 'nid', 'natid']);
-          populateSelect(dom.selNSsnit, headers, ['ssnit', 'ssnitid', 'ssnitno']);
+          populateSelect(dom.selNFirst, headers, 'first');
+          populateSelect(dom.selNLast, headers, 'last');
+          populateSelect(dom.selNOther, headers, 'other');
+          populateSelect(dom.selNSalary, headers, 'salary');
+          populateSelect(dom.selNTier2, headers, 'tier2');
+          populateSelect(dom.selNNatId, headers, 'natid');
+          populateSelect(dom.selNSsnit, headers, 'ssnit');
         } else {
           // Member ID master list — optional last-resort fallback file
           state.memberIdData = rows;
@@ -1632,12 +1296,12 @@
           dom.labelMemberId.style.fontWeight = '700';
           dom.mapMemberId.classList.remove('hidden');
 
-          populateSelect(dom.selMFirst, headers, ['first', 'fname', 'given']);
-          populateSelect(dom.selMLast, headers, ['surname', 'last', 'lname', 'family']);
-          populateSelect(dom.selMOther, headers, ['other', 'middle', 'mname']);
-          populateSelect(dom.selMId, headers, ['membership', 'memberid', 'id', 'emp']);
-          populateSelect(dom.selMNatId, headers, ['national', 'ghanacard', 'nid', 'natid']);
-          populateSelect(dom.selMSsnit, headers, ['ssnit', 'ssnitid', 'ssnitno']);
+          populateSelect(dom.selMFirst, headers, 'first');
+          populateSelect(dom.selMLast, headers, 'last');
+          populateSelect(dom.selMOther, headers, 'other');
+          populateSelect(dom.selMId, headers, 'id');
+          populateSelect(dom.selMNatId, headers, 'natid');
+          populateSelect(dom.selMSsnit, headers, 'ssnit');
         }
         validateForm();
       };
@@ -1671,460 +1335,106 @@
       }
     }
 
-    // ─── COMPARER ALGORITHM ───────────────────────────────────────────────────────
+    // ─── MATCHING (the rules live in matcher.js and reconcile.js) ────────────────
+    // Dropdowns are named sel-p-… (previous month), sel-n-… (new month), sel-m-… (member list).
+    function getKeys(file) {
+      const chosen = name => (document.getElementById(`sel-${file}-${name}`) || {}).value;
+      return {
+        f: chosen('first'), o: chosen('other'), l: chosen('last'), id: chosen('id'),
+        sal: chosen('salary'), t2: chosen('tier2'), nat: chosen('natid'), ssnit: chosen('ssnit'),
+      };
+    }
+
+    const readPeople = (rows, keys) => rows.map(row => ({
+      ...toPerson(row, keys), salary: parseAmount(cell(row, keys.sal)), tier2: parseAmount(cell(row, keys.t2)),
+    }));
+
     async function runComparison() {
-      const pKeys = {
-        f: dom.selPFirst.value, o: dom.selPOther.value, l: dom.selPLast.value,
-        id: dom.selPId.value, sal: dom.selPSalary.value, t2: dom.selPTier2.value,
-        nat: dom.selPNatId.value, ssnit: dom.selPSsnit.value
-      };
-      const nKeys = {
-        f: dom.selNFirst.value, o: dom.selNOther.value, l: dom.selNLast.value,
-        sal: dom.selNSalary.value, t2: dom.selNTier2.value,
-        nat: dom.selNNatId.value, ssnit: dom.selNSsnit.value
-      };
+      const nKeys = getKeys('n'), mKeys = getKeys('m');
+      const threshold = parseInt(dom.thresholdSlider.value) / 100;
+      const memberListUsable = mKeys.f && mKeys.l && mKeys.id;
+      dom.progressBar.style.width = '30%';
+      dom.progressText.textContent = 'Matching names…';
+      await new Promise(r => setTimeout(r, 30));
 
-      const autoLimit = parseInt(dom.thresholdSlider.value) / 100;
+      state.reconciler = HedgeReconcile.createReconciler(
+        readPeople(state.prevData, getKeys('p')), memberListUsable ? readPeople(state.memberIdData, mKeys) : []);
+      const people = readPeople(state.newData, nKeys);
+      state.matches = state.reconciler.match(people, threshold).map((m, i) => ({
+        ...m, person: people[i], raw: people[i].raw, name: displayName(people[i].raw, nKeys),
+        details: describeRow(people[i].raw, nKeys),
+        note: (m.status === 'review' ? 'Needs review. ' : '') + m.reason,
+      }));
+      dom.progressBar.style.width = '100%';
 
-      // Build Prev Month search structure
-      const prevList = state.prevData.map((row, idx) => {
-        const f = String(row[pKeys.f] || '').trim();
-        const o = pKeys.o && pKeys.o !== '__none__' ? String(row[pKeys.o] || '').trim() : '';
-        const l = String(row[pKeys.l] || '').trim();
-        const name = [f, o, l].filter(Boolean).join(' ');
-        const nf = normalizeName(f), no = normalizeName(o), nl = normalizeName(l);
-        const tokens = [nf, no, nl].filter(Boolean).join(' ').split(' ').filter(Boolean);
-        const signature = tokenSignature(tokens);
-        const membershipId = String(row[pKeys.id] || '').trim();
-        const nationalId = pKeys.nat && pKeys.nat !== '__none__' ? String(row[pKeys.nat] || '').trim() : '';
-        const ssnitId = pKeys.ssnit && pKeys.ssnit !== '__none__' ? String(row[pKeys.ssnit] || '').trim() : '';
+      // Every certain match is done first; the questions come together at the end.
+      await reviewRows(state.matches.filter(m => m.status === 'review'), reviewPage);
+      buildComparison();
+    }
 
+    const reviewPage = {
+      choose(match, option) {
+        match.option = option;
+        match.status = option ? 'manual' : 'skipped';
+        match.note = `${option ? 'Chosen by hand' : 'No match chosen'}. ${match.reason}`;
+      },
+      lookup: text => state.reconciler.lookup(text),
+      describe(o) {
+        const keys = getKeys(o.member.lastMonth ? 'p' : 'm');
+        return { name: displayName(o.member.raw, keys), id: o.member.hasId === false ? 'No member ID last month' : o.id, details: describeRow(o.member.raw, keys) };
+      },
+      idsInUse: match => new Map(state.matches
+        .filter(m => m !== match && m.option)
+        .map(m => [m.option.id, excelRow(m.raw)])),
+    };
+
+    // Rows still without a member ID, including those left with "Finish later".
+    async function reviewMissing() {
+      const rows = state.comparedData.filter(r => r.match && r.id === 'NOT FOUND').map(r => r.match);
+      rows.forEach(m => { if (!m.options.length) m.options = state.reconciler.search(m.person); });
+      await reviewRows(rows, reviewPage);
+      buildComparison();
+      renderResults();
+    }
+
+    // Turns the matches into the month-to-month comparison.
+    function buildComparison() {
+      const links = state.reconciler.link(state.matches);
+      const seenLastMonth = new Set();
+      const timesUsed = new Map();
+      links.forEach(l => {
+        if (l.before) seenLastMonth.add(l.before);
+        if (l.id) timesUsed.set(l.id, (timesUsed.get(l.id) || 0) + 1);
+      });
+
+      state.comparedData = state.matches.map((m, i) => {
+        const { id, before, repeatOf } = links[i], { salary, tier2 } = m.person;
+        const prevSalary = before ? before.salary : 0, prevTier2 = before ? before.tier2 : 0;
+        const unchanged = Math.abs(salary - prevSalary) < 0.01 && Math.abs(tier2 - prevTier2) < 0.01;
+        const lastMonth = before || repeatOf;
         return {
-          index: idx,
-          name,
-          fullName: [nf, no, nl].filter(Boolean).join(' '),
-          fullNameRev: [nl, nf, no].filter(Boolean).join(' '),
-          tokenSignature: signature,
-          tokens,
-          id: membershipId,
-          natId: nationalId,
-          ssnitId: ssnitId,
-          raw: row,
-          matched: false,
+          name: m.name, id: id || 'NOT FOUND', match: m,
+          status: lastMonth ? (unchanged ? 'Active (Unchanged)' : 'Active (Salary Changed)') : id ? 'New Hire (ID Matched)' : 'New Hire',
+          prevSalary, newSalary: salary, salaryDiff: salary - prevSalary,
+          prevTier2, newTier2: tier2, tier2Diff: tier2 - prevTier2,
+          matchMethod: m.note, confidence: m.option ? m.option.score : 0,
+          prevRow: lastMonth ? lastMonth.raw : null,
+          memberRow: m.option && !m.option.member.lastMonth ? m.option.member.raw : null,
+          newRow: m.raw,
+          isSharedId: (timesUsed.get(id) || 0) > 1, sharedCount: timesUsed.get(id) || 0,
         };
       });
 
-      // Build exact index map for fast checks
-      const exactNameMap = new Map();
-      const natIdMap = new Map();
-      const ssnitMap = new Map();
-
-      prevList.forEach(item => {
-        if (item.fullName) {
-          if (!exactNameMap.has(item.fullName)) exactNameMap.set(item.fullName, []);
-          exactNameMap.get(item.fullName).push(item);
-        }
-        if (item.fullNameRev) {
-          if (!exactNameMap.has(item.fullNameRev)) exactNameMap.set(item.fullNameRev, []);
-          exactNameMap.get(item.fullNameRev).push(item);
-        }
-        if (item.tokenSignature) {
-          if (!exactNameMap.has(item.tokenSignature)) exactNameMap.set(item.tokenSignature, []);
-          exactNameMap.get(item.tokenSignature).push(item);
-        }
-        if (item.natId) {
-          if (!natIdMap.has(item.natId)) natIdMap.set(item.natId, []);
-          natIdMap.get(item.natId).push(item);
-        }
-        if (item.ssnitId) {
-          if (!ssnitMap.has(item.ssnitId)) ssnitMap.set(item.ssnitId, []);
-          ssnitMap.get(item.ssnitId).push(item);
-        }
-      });
-
-      // Build Fuse.js Index for Prev Month Name Fuzzy matching
-      const fuseName = new Fuse(prevList, {
-        keys: ['fullName', 'fullNameRev', 'tokenSignature'],
-        includeScore: true,
-        threshold: 0.45,
-        ignoreLocation: true
-      });
-      const fuseWeighted = new Fuse(prevList, {
-        keys: [
-          { name: 'fullName', weight: 0.5 },
-          { name: 'tokenSignature', weight: 0.5 }
-        ],
-        includeScore: true,
-        threshold: 0.45,
-        ignoreLocation: true
-      });
-
-      // Build Member ID Master List — optional last-resort fallback used only
-      // when a new-month row can't be matched by ID or name against the
-      // previous month's file. Only built when the file is uploaded AND its
-      // required columns (First, Last, Membership ID) are mapped.
-      const mKeys = {
-        f: dom.selMFirst.value, o: dom.selMOther.value, l: dom.selMLast.value,
-        id: dom.selMId.value, nat: dom.selMNatId.value, ssnit: dom.selMSsnit.value
-      };
-      const memberListUsable = state.memberIdData.length && mKeys.f && mKeys.l && mKeys.id;
-
-      let memberList = [];
-      let fuseMemberName = null;
-      let fuseMemberWeighted = null;
-
-      if (memberListUsable) {
-        memberList = state.memberIdData.map((row, idx) => {
-          const f = String(row[mKeys.f] || '').trim();
-          const o = mKeys.o && mKeys.o !== '__none__' ? String(row[mKeys.o] || '').trim() : '';
-          const l = String(row[mKeys.l] || '').trim();
-          const nf = normalizeName(f), no = normalizeName(o), nl = normalizeName(l);
-          const tokens = [nf, no, nl].filter(Boolean).join(' ').split(' ').filter(Boolean);
-          const signature = tokenSignature(tokens);
-          const membershipId = String(row[mKeys.id] || '').trim();
-          const nationalId = mKeys.nat && mKeys.nat !== '__none__' ? String(row[mKeys.nat] || '').trim() : '';
-          const ssnitId = mKeys.ssnit && mKeys.ssnit !== '__none__' ? String(row[mKeys.ssnit] || '').trim() : '';
-
-          return {
-            index: idx,
-            fullName: [nf, no, nl].filter(Boolean).join(' '),
-            fullNameRev: [nl, nf, no].filter(Boolean).join(' '),
-            tokenSignature: signature,
-            tokens,
-            id: membershipId,
-            natId: nationalId,
-            ssnitId: ssnitId,
-            raw: row,
-            matched: false,
-          };
-        }).filter(item => item.id); // a row with no membership ID is useless as a fallback
-
-        fuseMemberName = new Fuse(memberList, {
-          keys: ['fullName', 'fullNameRev', 'tokenSignature'],
-          includeScore: true,
-          threshold: 0.45,
-          ignoreLocation: true
-        });
-        fuseMemberWeighted = new Fuse(memberList, {
-          keys: [
-            { name: 'fullName', weight: 0.5 },
-            { name: 'tokenSignature', weight: 0.5 }
-          ],
-          includeScore: true,
-          threshold: 0.45,
-          ignoreLocation: true
-        });
-      }
-
-      state.comparedData = [];
-
-      // Track all assigned membership IDs during this run to enforce the strict rule:
-      // An ID must NEVER be assigned to two different people, unless their names match.
-      const assignedIds = new Map(); // id -> { name: string, count: number }
-
-      function canAssignId(candId, candName, queryName) {
-        if (!candId || candId === 'NOT FOUND') return true;
-        // Verify candidate's name is the same person as queryName
-        if (!isSamePerson(queryName, candName)) return false;
-        // If this ID was already assigned to an earlier row in this run,
-        // it MUST have been assigned to someone with the same name
-        if (assignedIds.has(candId)) {
-          const prev = assignedIds.get(candId);
-          if (!isSamePerson(queryName, prev.name)) return false;
-        }
-        return true;
-      }
-
-      // Match each row in the NEW month schedule list
-      for (let i = 0; i < state.newData.length; i++) {
-        const newRow = state.newData[i];
-        const nfName = String(newRow[nKeys.f] || '').trim();
-        const noName = nKeys.o && nKeys.o !== '__none__' ? String(newRow[nKeys.o] || '').trim() : '';
-        const nlName = String(newRow[nKeys.l] || '').trim();
-        const newDispName = [nfName, noName, nlName].filter(Boolean).join(' ');
-
-        const newNatId = nKeys.nat && nKeys.nat !== '__none__' ? String(newRow[nKeys.nat] || '').trim() : '';
-        const newSsnitId = nKeys.ssnit && nKeys.ssnit !== '__none__' ? String(newRow[nKeys.ssnit] || '').trim() : '';
-
-        const newSal = parseFloat(String(newRow[nKeys.sal]).replace(/[^0-9.-]/g, '')) || 0;
-        const newT2 = parseFloat(String(newRow[nKeys.t2]).replace(/[^0-9.-]/g, '')) || 0;
-
-        let matchedItem = null;
-        let matchMethod = 'None';
-        let confidence = 0;
-
-        // 1. Try Exact National ID Match (with clean ID check & name verification)
-        if (isCleanId(newNatId) && natIdMap.has(newNatId)) {
-          const candidates = natIdMap.get(newNatId).filter(c => canAssignId(c.id, c.name, newDispName));
-          if (candidates.length > 0) {
-            if (candidates.length > 1) {
-              const qTokens = tokenizeName(newDispName);
-              candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
-            }
-            matchedItem = candidates[0];
-            matchMethod = 'National ID (Exact)';
-            confidence = 1.0;
-          }
-        }
-
-        // 2. Try Exact SSNIT ID Match (with clean ID check & name verification)
-        if (!matchedItem && isCleanId(newSsnitId) && ssnitMap.has(newSsnitId)) {
-          const candidates = ssnitMap.get(newSsnitId).filter(c => canAssignId(c.id, c.name, newDispName));
-          if (candidates.length > 0) {
-            if (candidates.length > 1) {
-              const qTokens = tokenizeName(newDispName);
-              candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
-            }
-            matchedItem = candidates[0];
-            matchMethod = 'SSNIT ID (Exact)';
-            confidence = 1.0;
-          }
-        }
-
-        // 3. Try Exact Name Match
-        if (!matchedItem) {
-          const normQueryName = normalizeName(newDispName);
-          if (exactNameMap.has(normQueryName)) {
-            const candidates = exactNameMap.get(normQueryName).filter(c => canAssignId(c.id, c.name, newDispName));
-            if (candidates.length > 0) {
-              matchedItem = candidates[0];
-              matchMethod = 'Name (Exact)';
-              confidence = 1.0;
-            }
-          }
-        }
-
-        // 4. Try Fuzzy Match with Permutations
-        if (!matchedItem) {
-          const perms = namePermutations(nfName, noName, nlName);
-          const queryTokens = tokenizeName(newDispName);
-          let bestResult = null;
-          let bestScore = -1;
-
-          for (const q of perms) {
-            const r1 = fuseName.search(q, { limit: 5 });
-            const r2 = fuseWeighted.search(q, { limit: 5 });
-            const combined = [...r1, ...r2];
-            combined.forEach(res => {
-              const c = res.item;
-              if (!canAssignId(c.id, c.name, newDispName)) return;
-
-              const adj = adjustedResultScore(res, queryTokens);
-              if (adj > bestScore) {
-                bestScore = adj;
-                bestResult = c;
-              }
-            });
-          }
-
-          if (bestResult && bestScore >= autoLimit) {
-            matchedItem = bestResult;
-            matchMethod = 'Fuzzy Name';
-            confidence = bestScore;
-          }
-        }
-
-        // 5. Last resort: Member ID Master List fallback (only reached if steps
-        // 1–4 found nothing against the previous month's file). Only runs when
-        // a member ID file was uploaded and mapped.
-        let memberMatch = null;
-        let memberMatchMethod = 'None';
-        let memberConfidence = 0;
-
-        if (!matchedItem && memberListUsable) {
-          if (isCleanId(newNatId)) {
-            const candidates = memberList.filter(m => m.natId === newNatId && canAssignId(m.id, m.fullName, newDispName));
-            if (candidates.length > 0) {
-              if (candidates.length > 1) {
-                const qTokens = tokenizeName(newDispName);
-                candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
-              }
-              memberMatch = candidates[0];
-              memberMatchMethod = 'National ID (Member List)';
-              memberConfidence = 1.0;
-            }
-          }
-          if (!memberMatch && isCleanId(newSsnitId)) {
-            const candidates = memberList.filter(m => m.ssnitId === newSsnitId && canAssignId(m.id, m.fullName, newDispName));
-            if (candidates.length > 0) {
-              if (candidates.length > 1) {
-                const qTokens = tokenizeName(newDispName);
-                candidates.sort((a, b) => tokenOverlapScore(qTokens, b.tokens) - tokenOverlapScore(qTokens, a.tokens));
-              }
-              memberMatch = candidates[0];
-              memberMatchMethod = 'SSNIT ID (Member List)';
-              memberConfidence = 1.0;
-            }
-          }
-          if (!memberMatch) {
-            const normQueryName = normalizeName(newDispName);
-            const exact = memberList.filter(m =>
-              (m.fullName === normQueryName || m.fullNameRev === normQueryName || m.tokenSignature === normQueryName) &&
-              canAssignId(m.id, m.fullName, newDispName)
-            );
-            if (exact.length > 0) {
-              memberMatch = exact[0];
-              memberMatchMethod = 'Name (Member List, Exact)';
-              memberConfidence = 1.0;
-            }
-          }
-          if (!memberMatch) {
-            const perms = namePermutations(nfName, noName, nlName);
-            const queryTokens = tokenizeName(newDispName);
-            let bestResult = null;
-            let bestScore = -1;
-            for (const q of perms) {
-              const r1 = fuseMemberName.search(q, { limit: 5 });
-              const r2 = fuseMemberWeighted.search(q, { limit: 5 });
-              const combined = [...r1, ...r2];
-              combined.forEach(res => {
-                const m = res.item;
-                if (!canAssignId(m.id, m.fullName, newDispName)) return;
-
-                const adj = adjustedResultScore(res, queryTokens);
-                if (adj > bestScore) {
-                  bestScore = adj;
-                  bestResult = m;
-                }
-              });
-            }
-            if (bestResult && bestScore >= autoLimit) {
-              memberMatch = bestResult;
-              memberMatchMethod = 'Fuzzy Name (Member List)';
-              memberConfidence = bestScore;
-            }
-          }
-        }
-
-        // Process matched, member-list-fallback-matched, or unmatched row
-        if (matchedItem) {
-          matchedItem.matched = true;
-          matchedItem.matchedName = newDispName;
-          if (!assignedIds.has(matchedItem.id)) {
-            assignedIds.set(matchedItem.id, { name: newDispName, count: 0 });
-          }
-          assignedIds.get(matchedItem.id).count++;
-
-          const oldSal = parseFloat(String(matchedItem.raw[pKeys.sal]).replace(/[^0-9.-]/g, '')) || 0;
-          const oldT2 = parseFloat(String(matchedItem.raw[pKeys.t2]).replace(/[^0-9.-]/g, '')) || 0;
-
-          const salDiff = newSal - oldSal;
-          const t2Diff = newT2 - oldT2;
-          const unchanged = Math.abs(salDiff) < 0.01 && Math.abs(t2Diff) < 0.01;
-
-          state.comparedData.push({
-            name: newDispName,
-            id: matchedItem.id,
-            status: unchanged ? 'Active (Unchanged)' : 'Active (Salary Changed)',
-            prevSalary: oldSal,
-            newSalary: newSal,
-            salaryDiff: salDiff,
-            prevTier2: oldT2,
-            newTier2: newT2,
-            tier2Diff: t2Diff,
-            matchMethod: matchMethod,
-            confidence: confidence,
-            prevRow: matchedItem.raw,
-            memberRow: null,
-            newRow: newRow,
-          });
-        } else if (memberMatch) {
-          memberMatch.matched = true;
-          memberMatch.matchedName = newDispName;
-          if (!assignedIds.has(memberMatch.id)) {
-            assignedIds.set(memberMatch.id, { name: newDispName, count: 0 });
-          }
-          assignedIds.get(memberMatch.id).count++;
-
-          state.comparedData.push({
-            name: newDispName,
-            id: memberMatch.id,
-            status: 'New Hire (ID Matched)',
-            prevSalary: 0,
-            newSalary: newSal,
-            salaryDiff: newSal,
-            prevTier2: 0,
-            newTier2: newT2,
-            tier2Diff: newT2,
-            matchMethod: memberMatchMethod,
-            confidence: memberConfidence,
-            prevRow: null,
-            memberRow: memberMatch.raw,
-            newRow: newRow,
-          });
-        } else {
-          // New Hire — not found anywhere, including the Member ID master list
-          state.comparedData.push({
-            name: newDispName,
-            id: 'NOT FOUND',
-            status: 'New Hire',
-            prevSalary: 0,
-            newSalary: newSal,
-            salaryDiff: newSal,
-            prevTier2: 0,
-            newTier2: newT2,
-            tier2Diff: newT2,
-            matchMethod: 'None',
-            confidence: 0,
-            prevRow: null,
-            memberRow: null,
-            newRow: newRow,
-          });
-        }
-
-        // Update progress bar
-        const pct = Math.round(((i + 1) / state.newData.length) * 100);
-        dom.progressBar.style.width = pct + '%';
-        dom.progressText.textContent = pct + '%';
-        if (i % 50 === 0) await new Promise(r => setTimeout(r, 0));
-      }
-
-      // Compute repeated/shared IDs among all active records in the new month
-      const activeIdCounts = new Map();
-      state.comparedData.forEach(r => {
-        if (r.status !== 'Left Employee' && r.id && r.id !== 'NOT FOUND' && r.id !== '-') {
-          activeIdCounts.set(r.id, (activeIdCounts.get(r.id) || 0) + 1);
-        }
-      });
-
-      state.comparedData.forEach(r => {
-        if (r.status !== 'Left Employee' && r.id && r.id !== 'NOT FOUND' && r.id !== '-') {
-          const count = activeIdCounts.get(r.id) || 0;
-          r.isSharedId = count > 1;
-          r.sharedCount = count;
-        } else {
-          r.isSharedId = false;
-          r.sharedCount = 0;
-        }
-      });
-
-      // Identify unmatched Previous Month employees (Departed/Left)
-      prevList.forEach(item => {
-        if (!item.matched) {
-          const oldSal = parseFloat(String(item.raw[pKeys.sal]).replace(/[^0-9.-]/g, '')) || 0;
-          const oldT2 = parseFloat(String(item.raw[pKeys.t2]).replace(/[^0-9.-]/g, '')) || 0;
-
-          state.comparedData.push({
-            name: item.name,
-            id: item.id,
-            status: 'Left Employee',
-            prevSalary: oldSal,
-            newSalary: 0,
-            salaryDiff: -oldSal,
-            prevTier2: oldT2,
-            newTier2: 0,
-            tier2Diff: -oldT2,
-            matchMethod: 'None',
-            confidence: 0,
-            prevRow: item.raw,
-            newRow: null,
-            isSharedId: false,
-            sharedCount: 0,
-          });
-        }
-      });
-
-      return state.comparedData;
+      // Anyone on last month's schedule who was not found this month has left.
+      const pKeys = getKeys('p');
+      state.reconciler.lastMonth.filter(p => !seenLastMonth.has(p)).forEach(p => state.comparedData.push({
+        name: displayName(p.raw, pKeys), id: p.hasId ? p.id : 'NOT FOUND', match: null,
+        status: 'Left Employee',
+        prevSalary: p.salary, newSalary: 0, salaryDiff: -p.salary,
+        prevTier2: p.tier2, newTier2: 0, tier2Diff: -p.tier2,
+        matchMethod: 'Not on the new list', confidence: 0,
+        prevRow: p.raw, memberRow: null, newRow: null, isSharedId: false, sharedCount: 0,
+      }));
     }
 
     // ─── RENDER RESULTS ───────────────────────────────────────────────────────────
@@ -2150,7 +1460,7 @@
       if (dom.bannerSharedAlert) {
         if (sharedRows > 0) {
           dom.bannerSharedAlert.classList.remove('hidden');
-          dom.bannerSharedText.innerHTML = `<strong>Notice:</strong> Found <strong>${sharedRows} entries</strong> (${uniqueSharedIds} distinct members) that appear multiple times and share the same ID because their names match. These are flagged for your review.`;
+          dom.bannerSharedText.innerHTML = `<strong>Notice:</strong> Found <strong>${sharedRows} entries</strong> (${uniqueSharedIds} distinct members) that appear multiple times and share the same ID. These are flagged for your review.`;
         } else {
           dom.bannerSharedAlert.classList.add('hidden');
         }
@@ -2160,6 +1470,9 @@
       dom.statSalaryDiff.className = `mono text-[20px] font-extrabold ${netDiff > 0 ? 'text-emerald-400' : netDiff < 0 ? 'text-rose-400' : 'text-slate-100'}`;
 
       dom.resultCount.textContent = `Compared ${state.comparedData.length} total records`;
+      const missing = state.comparedData.filter(r => r.match && r.id === 'NOT FOUND').length;
+      dom.btnReviewMissing.classList.toggle('hidden', missing === 0);
+      dom.btnReviewMissing.textContent = `Review Missing IDs (${missing})`;
       dom.resultsArea.classList.remove('hidden');
 
       filterTable();
@@ -2205,7 +1518,7 @@
         }
 
         const sharedBadge = r.isSharedId
-          ? `<span class="pill p-orange" style="font-size:10px;margin-left:6px" title="Same member ID assigned to ${r.sharedCount} rows because member name matches">Repeated (${r.sharedCount})</span>`
+          ? `<span class="pill p-orange" style="font-size:10px;margin-left:6px" title="Same member ID on ${r.sharedCount} rows">Repeated (${r.sharedCount})</span>`
           : '';
 
         const fmtCurr = val => val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2218,15 +1531,15 @@
 
         return `
       <tr class="${rowClass}">
-        <td style="font-weight:600">${r.name}</td>
-        <td class="mono" style="font-size:11.5px">${r.id}${sharedBadge}</td>
+        <td style="font-weight:600">${escapeHtml(r.name)}</td>
+        <td class="mono" style="font-size:11.5px">${escapeHtml(r.id)}${sharedBadge}</td>
         <td class="mono text-right">${fmtCurr(r.prevSalary)}</td>
         <td class="mono text-right">${fmtCurr(r.newSalary)}</td>
         <td class="text-right diff-val ${salDiffClass}">${salDiffText}</td>
         <td class="mono text-right">${fmtCurr(r.prevTier2)}</td>
         <td class="mono text-right">${fmtCurr(r.newTier2)}</td>
         <td class="text-right diff-val ${t2DiffClass}">${t2DiffText}</td>
-        <td>${statusPill}</td>
+        <td>${statusPill}<div class="match-details">${escapeHtml(r.matchMethod)}</div></td>
       </tr>
     `;
       }).join('');
@@ -2247,7 +1560,7 @@
         'Previous Month 2nd Tier': r.prevTier2,
         'New Month 2nd Tier': r.newTier2,
         '2nd Tier Difference': r.tier2Diff,
-        'Match Mechanism': r.matchMethod,
+        'Note': r.matchMethod,
         'Confidence Score': r.confidence > 0 ? `${(r.confidence * 100).toFixed(1)}%` : '-',
       }));
 
@@ -2265,7 +1578,7 @@
         { wch: 22 }, // Prev Tier 2
         { wch: 20 }, // New Tier 2
         { wch: 18 }, // Tier 2 Diff
-        { wch: 22 }, // Match Mechanism
+        { wch: 44 }, // Note
         { wch: 16 }, // Confidence
       ];
 
@@ -2303,16 +1616,7 @@
     }
 
     function downloadRolledForwardFile() {
-      const pKeys = {
-        f: dom.selPFirst.value, o: dom.selPOther.value, l: dom.selPLast.value,
-        id: dom.selPId.value, sal: dom.selPSalary.value, t2: dom.selPTier2.value,
-        nat: dom.selPNatId.value, ssnit: dom.selPSsnit.value
-      };
-      const nKeys = {
-        f: dom.selNFirst.value, o: dom.selNOther.value, l: dom.selNLast.value,
-        sal: dom.selNSalary.value, t2: dom.selNTier2.value,
-        nat: dom.selNNatId.value, ssnit: dom.selNSsnit.value
-      };
+      const pKeys = getKeys('p'), nKeys = getKeys('n');
 
       const branch = dom.cfgBranch.value.trim() || '';
       const region = dom.cfgRegion.value.trim() || '';
@@ -2475,6 +1779,7 @@
     dom.inputNew.addEventListener('change', e => handleUpload(e, 'new'));
     dom.inputMemberId.addEventListener('change', e => handleUpload(e, 'memberid'));
     dom.btnProcess.addEventListener('click', handleRunComparison);
+    dom.btnReviewMissing.addEventListener('click', reviewMissing);
     dom.btnDownloadReport.addEventListener('click', downloadComparisonReport);
     dom.btnDownloadRolled.addEventListener('click', downloadRolledForwardFile);
 
@@ -2507,232 +1812,6 @@
       dom.selMFirst, dom.selMLast, dom.selMOther, dom.selMId, dom.selMNatId, dom.selMSsnit
     ];
     allSelects.forEach(select => select.addEventListener('change', validateForm));
-
-    // ─── CUSTOM DATE PICKER (always mm/dd/yyyy — independent of browser/OS locale) ─
-    function pad2(n) { return String(n).padStart(2, '0'); }
-
-    function initDatePicker(hiddenId, displayId) {
-      const hidden = document.getElementById(hiddenId);
-      const display = document.getElementById(displayId);
-      const field = display.closest('[data-datefield]');
-      const popover = field.querySelector('.date-popover');
-
-      popover.classList.add('date-popover-portal');
-      document.body.appendChild(popover);
-
-      function positionPopover() {
-        const rect = display.getBoundingClientRect();
-        popover.style.position = 'fixed';
-        popover.style.top = `${rect.bottom + 6}px`;
-        popover.style.left = `${rect.left}px`;
-      }
-
-      let viewDate = new Date();
-      let selected = null;
-
-      function isoOf(d) {
-        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-      }
-      function mdyOf(d) {
-        return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}/${d.getFullYear()}`;
-      }
-      function setSelected(d) {
-        selected = d;
-        hidden.value = d ? isoOf(d) : '';
-        display.value = d ? mdyOf(d) : '';
-      }
-      function sameDay(a, b) {
-        return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-      }
-      function parseDisplayDate(value) {
-        const match = String(value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-        if (!match) return null;
-        const [, mo, da, yr] = match;
-        const date = new Date(Number(yr), Number(mo) - 1, Number(da));
-        if (date.getFullYear() !== Number(yr) || date.getMonth() !== Number(mo) - 1 || date.getDate() !== Number(da)) {
-          return null;
-        }
-        return date;
-      }
-
-      function render() {
-        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        const year = viewDate.getFullYear();
-        const month = viewDate.getMonth();
-        const firstOfMonth = new Date(year, month, 1);
-        const startWeekday = firstOfMonth.getDay();
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const daysInPrevMonth = new Date(year, month, 0).getDate();
-        const today = new Date();
-
-        let cells = '';
-        for (let i = startWeekday - 1; i >= 0; i--) {
-          const dayNum = daysInPrevMonth - i;
-          cells += `<button type="button" class="date-pop-day muted" data-nav="prev" data-day="${dayNum}">${dayNum}</button>`;
-        }
-        for (let day = 1; day <= daysInMonth; day++) {
-          const cellDate = new Date(year, month, day);
-          const classes = ['date-pop-day'];
-          if (sameDay(cellDate, today)) classes.push('today');
-          if (sameDay(cellDate, selected)) classes.push('selected');
-          cells += `<button type="button" class="${classes.join(' ')}" data-day="${day}">${day}</button>`;
-        }
-        const totalCells = startWeekday + daysInMonth;
-        const trailingDays = (7 - (totalCells % 7)) % 7;
-        for (let day = 1; day <= trailingDays; day++) {
-          cells += `<button type="button" class="date-pop-day muted" data-nav="next" data-day="${day}">${day}</button>`;
-        }
-
-        popover.innerHTML = `
-      <div class="date-pop-header">
-        <div class="date-pop-title-row">
-          <select class="date-pop-month" aria-label="Month">
-            ${monthNames.map((name, idx) => `<option value="${idx}" ${idx === month ? 'selected' : ''}>${name}</option>`).join('')}
-          </select>
-          <input type="number" class="date-pop-year" min="1900" max="9999" value="${year}" aria-label="Year">
-        </div>
-        <div class="date-pop-nav">
-          <button type="button" data-act="prev-month" aria-label="Previous month">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <button type="button" data-act="next-month" aria-label="Next month">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="date-pop-grid">
-        ${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<div class="date-pop-dow">${d}</div>`).join('')}
-        ${cells}
-      </div>
-      <div class="date-pop-footer">
-        <button type="button" data-act="clear">Clear</button>
-        <button type="button" data-act="today">Today</button>
-      </div>
-    `;
-      }
-
-      function open() {
-        const parsedDate = parseDisplayDate(display.value);
-        if (parsedDate) {
-          selected = parsedDate;
-          viewDate = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), 1);
-        } else if (selected) {
-          viewDate = new Date(selected.getFullYear(), selected.getMonth(), 1);
-        } else {
-          viewDate = new Date();
-        }
-        render();
-        positionPopover();
-        popover.classList.remove('hidden');
-      }
-
-      function close() {
-        popover.classList.add('hidden');
-      }
-
-      display.addEventListener('click', () => {
-        const wasHidden = popover.classList.contains('hidden');
-        document.querySelectorAll('.date-popover').forEach(p => p.classList.add('hidden'));
-        if (wasHidden) open();
-      });
-
-      window.addEventListener('scroll', () => { if (!popover.classList.contains('hidden')) positionPopover(); }, true);
-      window.addEventListener('resize', () => { if (!popover.classList.contains('hidden')) positionPopover(); });
-
-      display.addEventListener('input', () => {
-        const parsed = parseDisplayDate(display.value);
-        if (parsed) {
-          setSelected(parsed);
-          viewDate = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
-          render();
-        }
-      });
-
-      display.addEventListener('blur', () => {
-        const parsed = parseDisplayDate(display.value);
-        if (parsed) {
-          setSelected(parsed);
-          return;
-        }
-        if (display.value.trim() === '') {
-          setSelected(null);
-          return;
-        }
-        display.value = selected ? mdyOf(selected) : '';
-      });
-
-      popover.addEventListener('input', (event) => {
-        if (event.target.matches('.date-pop-year')) {
-          const year = parseInt(event.target.value, 10);
-          if (year >= 1900 && year <= 9999) {
-            viewDate.setFullYear(year);
-            render();
-          }
-        }
-      });
-
-      popover.addEventListener('change', (event) => {
-        if (event.target.matches('.date-pop-month')) {
-          const month = parseInt(event.target.value, 10);
-          if (!Number.isNaN(month) && month >= 0 && month <= 11) {
-            viewDate.setMonth(month);
-            render();
-          }
-        }
-      });
-
-      popover.addEventListener('click', (event) => {
-        const btn = event.target.closest('button');
-        if (!btn) return;
-        if (btn.dataset.act === 'prev-month') {
-          viewDate.setMonth(viewDate.getMonth() - 1);
-          render();
-          return;
-        }
-        if (btn.dataset.act === 'next-month') {
-          viewDate.setMonth(viewDate.getMonth() + 1);
-          render();
-          return;
-        }
-        if (btn.dataset.act === 'clear') {
-          setSelected(null);
-          close();
-          return;
-        }
-        if (btn.dataset.act === 'today') {
-          const today = new Date();
-          setSelected(today);
-          viewDate = new Date(today.getFullYear(), today.getMonth(), 1);
-          render();
-          close();
-          return;
-        }
-        if (!btn.dataset.day) return;
-
-        const day = Number(btn.dataset.day);
-        if (btn.dataset.nav === 'prev') {
-          viewDate.setMonth(viewDate.getMonth() - 1);
-          setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-          close();
-          return;
-        }
-        if (btn.dataset.nav === 'next') {
-          viewDate.setMonth(viewDate.getMonth() + 1);
-          setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-          close();
-          return;
-        }
-        setSelected(new Date(viewDate.getFullYear(), viewDate.getMonth(), day));
-        close();
-      });
-
-      document.addEventListener('click', (event) => {
-        if (!field.contains(event.target) && !popover.contains(event.target)) close();
-      });
-    }
-
-    initDatePicker('cfg-cycle', 'cfg-cycle-display');
-    initDatePicker('cfg-invest', 'cfg-invest-display');
 
     validateForm();
   </script>
